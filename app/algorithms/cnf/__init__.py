@@ -18,8 +18,19 @@ from app.algorithms.cnf.unit import (
     removeUnit,
 )
 
+from app.algorithms.cnf.remove_useless import (
+    UselessRuleChange,
+    UselessStepLog,
+    RemoveUselessResult,
+    find_generating_variables,
+    remove_non_generating,
+    find_reachable_symbols,
+    remove_unreachable,
+    removeUseless,
+    remove_useless_symbols,
+)
 __all__ = [
-    # T04 - Remove Epsilon
+    # T04 - Remove Epsilon Productions
     "EpsilonStepLog",
     "RemoveEpsilonResult",
     "RuleChange",
@@ -27,6 +38,7 @@ __all__ = [
     "find_nullable_variables",
     "generate_fresh_start_symbol",
     "removeEpsilon",
+
     # T06 - Remove Unit Productions
     "build_unit_graph",
     "compute_unit_closures",
@@ -34,4 +46,15 @@ __all__ = [
     "is_unit_production",
     "remove_unit_productions",
     "removeUnit",
+
+    # T07 - Remove Useless Symbols
+    "UselessRuleChange",
+    "UselessStepLog",
+    "RemoveUselessResult",
+    "find_generating_variables",
+    "remove_non_generating",
+    "find_reachable_symbols",
+    "remove_unreachable",
+    "removeUseless",
+    "remove_useless_symbols",
 ]
