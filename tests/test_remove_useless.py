@@ -17,6 +17,8 @@ from app.algorithms.cnf import (
     removeUseless,
     remove_useless_symbols,
     removeEpsilon,
+    removeUnit,
+    is_unit_production,
 )
 
 
@@ -628,3 +630,248 @@ class TestUselessLogAndIntegration:
             start: {EPSILON}
         }
         assert result.log.empty_language is False
+
+
+class TestFullCNFPipeline:
+    """Kiểm thử tích hợp Parser, T04, T06 và T07."""
+
+    @staticmethod
+    def run_pipeline(grammar: Grammar) -> RemoveUselessResult:
+        """Chạy pipeline loại epsilon, unit và useless."""
+        epsilon_result = removeEpsilon(grammar)
+        unit_grammar, _ = removeUnit(epsilon_result.grammar)
+        return removeUseless(unit_grammar)
+
+    def test_pipeline_removes_useless_symbols(self) -> None:
+        """INT01: Kiểm tra toàn bộ pipeline."""
+        grammar = make_grammar(
+            "S -> AB | C\n"
+            "A -> ε\n"
+            "B -> b\n"
+            "C -> c\n"
+            "D -> D\n"
+            "E -> e"
+        )
+
+        result = self.run_pipeline(grammar)
+
+        assert result.grammar.start_symbol == "S"
+        assert result.grammar.variables == {"S"}
+        assert result.grammar.terminals == {"b", "c"}
+        assert result.grammar.productions == {
+            "S": {("b",), ("c",)}
+        }
+
+    def test_pipeline_has_no_unit_productions(self) -> None:
+        """INT02: Không còn luật sinh đơn vị."""
+        grammar = make_grammar(
+            "S -> A\nA -> B\nB -> a"
+        )
+
+        result = self.run_pipeline(grammar)
+        output = result.grammar
+
+        assert output.productions == {"S": {("a",)}}
+
+        assert all(
+            not is_unit_production(rhs, output.variables)
+            for rules in output.productions.values()
+            for rhs in rules
+        )
+
+    def test_pipeline_has_no_non_generating_variables(self) -> None:
+        """INT03: Không còn biến non-generating."""
+        grammar = make_grammar(
+            "S -> AB | a\n"
+            "A -> b\n"
+            "B -> B\n"
+            "C -> c"
+        )
+
+        result = self.run_pipeline(grammar)
+        generating, _ = find_generating_variables(
+            result.grammar
+        )
+
+        assert result.grammar.variables == {"S"}
+        assert generating == result.grammar.variables
+        assert "B" in result.log.non_generating_variables
+        assert not result.log.empty_language
+
+    def test_pipeline_has_no_unreachable_symbols(self) -> None:
+        """INT04: Không còn ký hiệu unreachable."""
+        grammar = make_grammar(
+            "S -> AB\n"
+            "A -> a\n"
+            "B -> b\n"
+            "C -> c\n"
+            "D -> d"
+        )
+
+        result = self.run_pipeline(grammar)
+        variables, terminals = find_reachable_symbols(
+            result.grammar
+        )
+
+        assert result.grammar.variables == {"S", "A", "B"}
+        assert result.grammar.terminals == {"a", "b"}
+        assert variables == result.grammar.variables
+        assert terminals == result.grammar.terminals
+
+    def test_pipeline_does_not_mutate_input(self) -> None:
+        """INT05: Không thay đổi Grammar đầu vào."""
+        grammar = make_grammar(
+            "S -> AB | C\n"
+            "A -> ε\n"
+            "B -> b\n"
+            "C -> c"
+        )
+
+        original_before = grammar.to_dict()
+
+        epsilon_result = removeEpsilon(grammar)
+        epsilon_before = epsilon_result.grammar.to_dict()
+
+        unit_grammar, _ = removeUnit(
+            epsilon_result.grammar
+        )
+        unit_before = unit_grammar.to_dict()
+
+        result = removeUseless(unit_grammar)
+
+        assert grammar.to_dict() == original_before
+        assert epsilon_result.grammar.to_dict() == epsilon_before
+        assert unit_grammar.to_dict() == unit_before
+
+        assert result.grammar is not grammar
+        assert result.grammar is not unit_grammar
+
+        result.grammar.variables.add("X")
+        result.grammar.terminals.add("x")
+        result.grammar.add_production("X", ("x",))
+        result.grammar.productions["S"].add(("x",))
+
+        assert grammar.to_dict() == original_before
+        assert epsilon_result.grammar.to_dict() == epsilon_before
+        assert unit_grammar.to_dict() == unit_before
+
+    def test_pipeline_preserves_start_epsilon(self) -> None:
+        """INT06: Bảo toàn epsilon của ký hiệu bắt đầu."""
+        grammar = make_grammar(
+            "S -> A | a\n"
+            "A -> ε\n"
+            "B -> b"
+        )
+
+        epsilon_result = removeEpsilon(grammar)
+        start = epsilon_result.grammar.start_symbol
+
+        unit_grammar, _ = removeUnit(
+            epsilon_result.grammar
+        )
+
+        result = removeUseless(unit_grammar)
+
+        assert result.grammar.start_symbol == start
+        assert result.grammar.variables == {start}
+        assert result.grammar.terminals == {"a"}
+
+        assert result.grammar.productions == {
+            start: {EPSILON, ("a",)}
+        }
+
+        assert all(
+            rhs != EPSILON or lhs == start
+            for lhs, rules in result.grammar.productions.items()
+            for rhs in rules
+        )
+
+        assert not result.log.empty_language
+
+    def test_pipeline_handles_empty_language(self) -> None:
+        """INT07: Xử lý ngôn ngữ rỗng."""
+        grammar = make_grammar(
+            "S -> A\nA -> B\nB -> A"
+        )
+
+        result = self.run_pipeline(grammar)
+        start = result.grammar.start_symbol
+
+        assert result.log.empty_language
+        assert result.grammar.variables == {start}
+        assert result.grammar.terminals == set()
+        assert result.grammar.productions == {}
+
+    def test_pipeline_handles_unit_cycles(self) -> None:
+        """INT08: Xử lý chu trình luật sinh đơn vị."""
+        grammar = make_grammar(
+            "S -> A\n"
+            "A -> B\n"
+            "B -> A | a"
+        )
+
+        result = self.run_pipeline(grammar)
+
+        assert result.grammar.variables == {"S"}
+        assert result.grammar.terminals == {"a"}
+        assert result.grammar.productions == {
+            "S": {("a",)}
+        }
+
+    def test_pipeline_is_deterministic(self) -> None:
+        """INT09: Kiểm tra tính nhất quán của kết quả T07."""
+        first = make_grammar(
+            "S -> AB | C\n"
+            "A -> ε\n"
+            "B -> b\n"
+            "C -> c"
+        )
+
+        second = make_grammar(
+            "S -> C | AB\n"
+            "C -> c\n"
+            "B -> b\n"
+            "A -> ε"
+        )
+
+        assert self.run_pipeline(first).to_dict() == (
+            self.run_pipeline(second).to_dict()
+        )
+
+    def test_pipeline_log_and_json_serialization(self) -> None:
+        """INT10: Kiểm tra log và JSON sau bước T06."""
+        grammar = make_grammar(
+            "S -> A | a\n"
+            "A -> A\n"
+            "B -> b"
+        )
+
+        epsilon_result = removeEpsilon(grammar)
+
+        unit_grammar, _ = removeUnit(
+            epsilon_result.grammar
+        )
+
+        result = removeUseless(unit_grammar)
+        data = result.to_dict()
+
+        assert data["log"]["grammar_before"] == (
+            unit_grammar.to_dict()
+        )
+
+        assert data["log"]["grammar_after"] == (
+            result.grammar.to_dict()
+        )
+
+        assert result.log.non_generating_variables == ["A"]
+        assert result.log.unreachable_variables == ["B"]
+
+        assert result.log.rule_count_before == (
+            unit_grammar.production_count()
+        )
+
+        assert result.log.rule_count_after == (
+            result.grammar.production_count()
+        )
+
+        assert json.loads(json.dumps(data)) == data
