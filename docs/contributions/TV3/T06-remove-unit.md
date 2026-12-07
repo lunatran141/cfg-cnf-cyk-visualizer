@@ -280,7 +280,15 @@ Toàn bộ test suite của dự án (`.\.venv\Scripts\pytest.exe -q`): **332 pa
 ### 7.3. Minh chứng & Pull Request
 
 - **PR #7 (`feature/T06-remove-unit` $\to$ `develop`):** Đã được merge tại commit `489625c`.
-- **Thư mục ảnh minh chứng:** `docs/contributions/TV3/evidence/T06/` (đính kèm ảnh chụp kết quả chạy test `20 passed`, toàn dự án `332 passed` và ảnh PR đã merge trên GitHub).
+- **Thư mục ảnh minh chứng:** `docs/contributions/TV3/evidence/T06/`
+
+![T06 tests 20 passed](evidence/T06/01-t06-tests-20-passed.png)
+
+![All tests 332 passed](evidence/T06/02-all-tests-332-passed.png)
+
+![PR #7 merged](evidence/T06/03-pr7-merged.png)
+
+![GitHub Actions passed](evidence/T06/04-github-actions-passed.png)
 
 ---
 
