@@ -1,7 +1,7 @@
 """Bộ kiểm thử đơn vị cho thuật toán loại bỏ Unit Productions (T06)."""
 
 import pytest
-from app.algorithms.cnf import removeEpsilon, removeUnit
+from app.algorithms.cnf import RemoveUnitResult, UnitStepLog, removeEpsilon, removeUnit
 from app.algorithms.cnf.unit import (
     build_unit_graph,
     compute_unit_closures,
@@ -257,3 +257,20 @@ def test_integration_parser_remove_epsilon_and_remove_unit(grammar_text):
     assert parsed.grammar.to_dict() == before_epsilon
     assert epsilon_result.grammar.to_dict() == before_unit
     assert isinstance(unit_log, dict)
+
+
+def test_remove_unit_returns_result_dataclass():
+    """Kiểm tra removeUnit trả về RemoveUnitResult chuẩn hóa giống T04/T07."""
+    g = Grammar(variables={"S", "A"}, terminals={"a"}, start_symbol="S")
+    g.add_production("S", ("A",))
+    g.add_production("A", ("a",))
+
+    result = removeUnit(g)
+    assert isinstance(result, RemoveUnitResult)
+    assert isinstance(result.log, UnitStepLog)
+    assert result.grammar.get_productions("S") == {("a",)}
+
+    result_dict = result.to_dict()
+    assert "grammar" in result_dict
+    assert "log" in result_dict
+    assert result_dict["log"]["original_unit_count"] == 1

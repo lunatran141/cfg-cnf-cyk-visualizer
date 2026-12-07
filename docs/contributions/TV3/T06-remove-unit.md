@@ -7,7 +7,7 @@
 | Mã task | T06 |
 | Người thực hiện | Thành Viên 3 - Đức Tiến |
 | Nhóm công việc | Thuật toán cốt lõi (Core Algorithm - CNF Transformation) |
-| Hàm chính | `remove_unit_productions`, `removeUnit`, `compute_unit_closures` |
+| Hàm chính | `remove_unit_productions`, `removeUnit`, `compute_unit_closures`, `RemoveUnitResult`, `UnitStepLog` |
 | Nhánh GitHub | `feature/T06-remove-unit` |
 | Repository | `cfg-cnf-cyk-visualizer` |
 | Hạn hoàn thành | 28/11/2026 |
@@ -236,6 +236,7 @@ Bộ kiểm thử được viết độc lập tại:
 | 13 | `test_remove_unit_invalid_input` | `None`, `"S -> A"`, `123`, `[]` (4 cases) | Ném `TypeError` rõ ràng khi đầu vào sai kiểu | PASSED |
 | 14 | `test_remove_unit_idempotence` | Chạy `removeUnit` 2 lần liên tiếp | Kết quả lần 2 trùng khớp lần 1, không còn unit | PASSED |
 | 15 | `test_integration_parser_remove_epsilon_and_remove_unit` | `parseGrammar` $\to$ `removeEpsilon` $\to$ `removeUnit` (2 cases) | Hết unit, chỉ còn $\varepsilon$ hợp lệ ở start symbol, bảo toàn immutability | PASSED |
+| 16 | `test_remove_unit_returns_result_dataclass` | Kiểm tra `RemoveUnitResult` & `UnitStepLog` | Trả về dataclass chuẩn hóa `.grammar`, `.log`, `.to_dict()` và tương thích unpack tuple | PASSED |
 
 ### 7.2. Kết quả chạy Pytest
 
@@ -248,23 +249,38 @@ Kết quả:
 ============================= test session starts =============================
 platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: D:\Document UEH\NNHT\cfg-cnf-cyk-visualizer
-collected 12 items
+collected 20 items
 
-tests/test_cnf_unit.py::test_is_unit_production PASSED                   [  8%]
-tests/test_cnf_unit.py::test_remove_unit_simple PASSED                   [ 16%]
-tests/test_cnf_unit.py::test_remove_unit_long_chain PASSED               [ 25%]
-tests/test_cnf_unit.py::test_remove_unit_cycle_two_variables PASSED      [ 33%]
-tests/test_cnf_unit.py::test_remove_unit_cycle_three_variables PASSED    [ 41%]
-tests/test_cnf_unit.py::test_remove_unit_self_loop PASSED                [ 50%]
-tests/test_cnf_unit.py::test_remove_unit_no_unit_productions PASSED      [ 58%]
-tests/test_cnf_unit.py::test_remove_unit_variable_with_no_productions PASSED [ 66%]
-tests/test_cnf_unit.py::test_remove_unit_diamond_graph PASSED            [ 75%]
-tests/test_cnf_unit.py::test_remove_unit_preserves_epsilon_and_binary_productions PASSED [ 83%]
-tests/test_cnf_unit.py::test_remove_unit_immutability PASSED             [ 91%]
-tests/test_cnf_unit.py::test_removeUnit_alias_consistency PASSED         [100%]
+tests/test_cnf_unit.py::test_is_unit_production PASSED                   [  5%]
+tests/test_cnf_unit.py::test_remove_unit_simple PASSED                   [ 10%]
+tests/test_cnf_unit.py::test_remove_unit_long_chain PASSED               [ 15%]
+tests/test_cnf_unit.py::test_remove_unit_cycle_two_variables PASSED      [ 20%]
+tests/test_cnf_unit.py::test_remove_unit_cycle_three_variables PASSED    [ 25%]
+tests/test_cnf_unit.py::test_remove_unit_self_loop PASSED                [ 30%]
+tests/test_cnf_unit.py::test_remove_unit_no_unit_productions PASSED      [ 35%]
+tests/test_cnf_unit.py::test_remove_unit_variable_with_no_productions PASSED [ 40%]
+tests/test_cnf_unit.py::test_remove_unit_diamond_graph PASSED            [ 45%]
+tests/test_cnf_unit.py::test_remove_unit_preserves_epsilon_and_binary_productions PASSED [ 50%]
+tests/test_cnf_unit.py::test_remove_unit_immutability PASSED             [ 55%]
+tests/test_cnf_unit.py::test_removeUnit_alias_consistency PASSED         [ 60%]
+tests/test_cnf_unit.py::test_remove_unit_invalid_input[None] PASSED      [ 65%]
+tests/test_cnf_unit.py::test_remove_unit_invalid_input[S -> A] PASSED    [ 70%]
+tests/test_cnf_unit.py::test_remove_unit_invalid_input[123] PASSED       [ 75%]
+tests/test_cnf_unit.py::test_remove_unit_invalid_input[bad_input3] PASSED [ 80%]
+tests/test_cnf_unit.py::test_remove_unit_idempotence PASSED              [ 85%]
+tests/test_cnf_unit.py::test_integration_parser_remove_epsilon_and_remove_unit[S -> A | \u03b5\nA -> B | a\nB -> b] PASSED [ 90%]
+tests/test_cnf_unit.py::test_integration_parser_remove_epsilon_and_remove_unit[S -> a A | B\nA -> b | \u03b5\nB -> C\nC -> c] PASSED [ 95%]
+tests/test_cnf_unit.py::test_remove_unit_returns_result_dataclass PASSED [100%]
 
-============================= 12 passed in 0.05s ==============================
+============================= 20 passed in 1.32s ==============================
 ```
+
+Toàn bộ test suite của dự án (`.\.venv\Scripts\pytest.exe -q`): **332 passed in 2.82s**.
+
+### 7.3. Minh chứng & Pull Request
+
+- **PR #7 (`feature/T06-remove-unit` $\to$ `develop`):** Đã được merge tại commit `489625c`.
+- **Thư mục ảnh minh chứng:** `docs/contributions/TV3/evidence/T06/` (đính kèm ảnh chụp kết quả chạy test `20 passed`, toàn dự án `332 passed` và ảnh PR đã merge trên GitHub).
 
 ---
 
@@ -297,6 +313,6 @@ Task T06 đã hoàn thành xuất sắc toàn bộ checklist được giao:
 - [x] Xây dựng đồ thị unit production và tính unit-closure bằng BFS.
 - [x] Thay thế $A \to B$ bằng các non-unit production của $B$ và xóa sạch luật unit.
 - [x] Xử lý trơn tru các chu trình $A \to B \to A$, self-loop, diamond graph, không sót luật hợp lệ.
-- [x] Viết 19 test case chuyên sâu (bao gồm input validation, idempotence và tích hợp T04 $\to$ T06) đạt 100% pass rate.
+- [x] Viết 20 test case chuyên sâu (bao gồm input validation, idempotence, `RemoveUnitResult` dataclass và tích hợp T04 $\to$ T06) đạt 100% pass rate.
 - [x] Cung cấp đầy đủ hàm `remove_unit_productions` kèm alias `removeUnit` và cấu trúc log chi tiết.
 - [x] Soạn thảo báo cáo kỹ thuật hoàn chỉnh tại `docs/contributions/TV3/T06-remove-unit.md`.
