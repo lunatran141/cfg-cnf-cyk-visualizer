@@ -2,7 +2,7 @@
 
 import pytest
 from app.algorithms.cnf import removeEpsilon, removeUnit
-from app.algorithms.cnf.unit import (
+from app.algorithms.cnf.remove_unit import (
     build_unit_graph,
     compute_unit_closures,
     detect_unit_cycles,

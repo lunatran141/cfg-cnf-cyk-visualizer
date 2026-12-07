@@ -9,7 +9,7 @@ from app.algorithms.cnf.remove_epsilon import (
     generate_fresh_start_symbol,
     removeEpsilon,
 )
-from app.algorithms.cnf.unit import (
+from app.algorithms.cnf.remove_unit import (
     build_unit_graph,
     compute_unit_closures,
     detect_unit_cycles,
@@ -28,6 +28,17 @@ from app.algorithms.cnf.remove_useless import (
     remove_unreachable,
     removeUseless,
     remove_useless_symbols,
+)
+from app.algorithms.cnf.binarize import (
+    BinarizeResult,
+    BinarizeRuleChange,
+    BinarizeStepLog,
+    ReplaceTerminalsResult,
+    TerminalStepLog,
+    binarize,
+    binarize_productions,
+    replaceTerminals,
+    replace_terminals,
 )
 __all__ = [
     # T04 - Remove Epsilon Productions
@@ -57,4 +68,15 @@ __all__ = [
     "remove_unreachable",
     "removeUseless",
     "remove_useless_symbols",
+
+    # T08 - Replace Terminals & Binarization
+    "BinarizeResult",
+    "BinarizeRuleChange",
+    "BinarizeStepLog",
+    "ReplaceTerminalsResult",
+    "TerminalStepLog",
+    "binarize",
+    "binarize_productions",
+    "replaceTerminals",
+    "replace_terminals",
 ]
