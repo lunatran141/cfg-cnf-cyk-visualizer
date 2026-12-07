@@ -283,6 +283,9 @@ def replace_terminals(grammar: Grammar) -> ReplaceTerminalsResult:
 def binarize_productions(grammar: Grammar) -> BinarizeResult:
     """Nhị phân hóa mọi luật sinh có vế phải dài hơn 2 ký hiệu.
 
+    Hợp đồng đầu vào (Contract):
+    - Yêu cầu văn phạm đầu vào đã trải qua bước `replaceTerminals()` (các luật dài
+      >= 2 ký hiệu chỉ chứa biến) nếu mục tiêu là thu được chuẩn CNF hoàn chỉnh.
     - Các luật có độ dài <= 2 được giữ nguyên.
     - Luật A -> X1 X2 ... Xk (k >= 3) được tách thành:
         A -> X1 B1

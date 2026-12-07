@@ -108,7 +108,11 @@ Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](../../../
 | 9 | `test_invalid_input_raises_type_error` | Ném `TypeError` với `None`, chuỗi, số, list (4 cases) | PASSED |
 | 10 | `test_aliases_and_json_logs` | Kiểm tra alias và xuất log JSON đầy đủ | PASSED |
 | 11 | `test_undeclared_rhs_symbol_raises_value_error` | Báo lỗi `ValueError` khi RHS chứa ký hiệu chưa khai báo | PASSED |
-| 12 | `test_full_cnf_pipeline_integration` | Tích hợp toàn pipeline `parseGrammar -> T04 -> T06 -> T07 -> T08` (3 cases) | PASSED |
+| 12 | `test_detailed_logs_and_json_serialization` | Kiểm tra `grammar_before`, `grammar_after`, `added/removed_rules`, `terminal_map`, JSON | PASSED |
+| 13 | `test_empty_grammar_and_variables_without_productions` | Grammar rỗng `V={S, A}, P={}` không crash, không tự tạo biến/luật | PASSED |
+| 14 | `test_multiple_long_rules_shared_terminals_and_unique_binarize_vars` | Nhiều luật dài cùng grammar tái sử dụng biến terminal và sinh `B_i` duy nhất | PASSED |
+| 15 | `test_special_terminals_collision_t_sym` | Hai terminal đặc biệt `+`, `*` cùng base `T_SYM` sinh `T_SYM` và `T_SYM_1` | PASSED |
+| 16 | `test_full_cnf_pipeline_integration` | Tích hợp toàn pipeline `parseGrammar -> T04 -> T06 -> T07 -> T08` (3 cases) | PASSED |
 
 ### Kết quả chạy Pytest thực tế
 
@@ -117,10 +121,10 @@ Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](../../../
 ```
 
 ```text
-============================= 17 passed in 1.16s ==============================
+============================= 21 passed in 1.15s ==============================
 ```
 
-Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **349 passed in 0.86s**.
+Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **353 passed**.
 
 ---
 
