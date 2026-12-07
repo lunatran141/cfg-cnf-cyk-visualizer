@@ -9,7 +9,7 @@ from app.algorithms.cnf.remove_epsilon import (
     generate_fresh_start_symbol,
     removeEpsilon,
 )
-from app.algorithms.cnf.unit import (
+from app.algorithms.cnf.remove_unit import (
     RemoveUnitResult,
     UnitStepLog,
     build_unit_graph,

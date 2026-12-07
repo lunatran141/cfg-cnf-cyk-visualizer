@@ -25,6 +25,16 @@ def _validate_grammar_input(grammar: object) -> None:
         raise TypeError("Đầu vào phải là đối tượng Grammar.")
 
 
+def _validate_rhs_symbols(lhs: str, rhs: Production, grammar: Grammar) -> None:
+    """Kiểm tra mọi ký hiệu ở vế phải đều đã khai báo trong variables hoặc terminals."""
+    for sym in rhs:
+        if sym not in grammar.variables and sym not in grammar.terminals:
+            raise ValueError(
+                f"Ký hiệu '{sym}' trong luật {lhs} -> {_format_rhs(rhs)} "
+                "chưa được khai báo trong variables hoặc terminals."
+            )
+
+
 def _format_rhs(rhs: Production) -> str:
     """Định dạng vế phải của luật sinh thành chuỗi dễ đọc."""
     if rhs == EPSILON:
@@ -193,11 +203,12 @@ def replace_terminals(grammar: Grammar) -> ReplaceTerminalsResult:
 
     for lhs in sorted(grammar.productions.keys()):
         for rhs in sorted(grammar.get_productions(lhs)):
+            _validate_rhs_symbols(lhs, rhs, grammar)
             if len(rhs) < 2:
                 new_grammar.add_production(lhs, rhs)
                 continue
 
-            has_terminal = any(sym not in grammar.variables for sym in rhs)
+            has_terminal = any(sym in grammar.terminals for sym in rhs)
             if not has_terminal:
                 new_grammar.add_production(lhs, rhs)
                 continue
@@ -272,6 +283,9 @@ def replace_terminals(grammar: Grammar) -> ReplaceTerminalsResult:
 def binarize_productions(grammar: Grammar) -> BinarizeResult:
     """Nhị phân hóa mọi luật sinh có vế phải dài hơn 2 ký hiệu.
 
+    Hợp đồng đầu vào (Contract):
+    - Yêu cầu văn phạm đầu vào đã trải qua bước `replaceTerminals()` (các luật dài
+      >= 2 ký hiệu chỉ chứa biến) nếu mục tiêu là thu được chuẩn CNF hoàn chỉnh.
     - Các luật có độ dài <= 2 được giữ nguyên.
     - Luật A -> X1 X2 ... Xk (k >= 3) được tách thành:
         A -> X1 B1
@@ -307,6 +321,7 @@ def binarize_productions(grammar: Grammar) -> BinarizeResult:
 
     for lhs in sorted(grammar.productions.keys()):
         for rhs in sorted(grammar.get_productions(lhs)):
+            _validate_rhs_symbols(lhs, rhs, grammar)
             if len(rhs) <= 2:
                 new_grammar.add_production(lhs, rhs)
                 continue

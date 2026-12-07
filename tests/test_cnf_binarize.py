@@ -1,6 +1,7 @@
 """Bộ kiểm thử đơn vị và tích hợp cho T08 (replaceTerminals & binarize)."""
 
 from collections import deque
+import json
 
 import pytest
 
@@ -230,6 +231,110 @@ def test_invalid_input_raises_type_error(bad_input):
         replaceTerminals(bad_input)
     with pytest.raises(TypeError):
         binarize(bad_input)
+
+
+def test_undeclared_rhs_symbol_raises_value_error():
+    """Báo lỗi ValueError nếu vế phải chứa ký hiệu chưa khai báo trong variables hoặc terminals."""
+    g = Grammar(variables={"S"}, terminals={"a"}, start_symbol="S")
+    g.add_production("S", ("a", "z"))
+
+    with pytest.raises(ValueError, match="chưa được khai báo"):
+        replaceTerminals(g)
+
+    with pytest.raises(ValueError, match="chưa được khai báo"):
+        binarize(g)
+
+
+def test_detailed_logs_and_json_serialization():
+    """Kiểm tra chi tiết grammar_before, grammar_after, added/removed rules, terminal_map và JSON."""
+    g = Grammar(variables={"S", "A"}, terminals={"a", "b"}, start_symbol="S")
+    g.add_production("S", ("a", "A", "b"))
+    g.add_production("A", ("a",))
+
+    t_res = replaceTerminals(g)
+    t_dict = t_res.to_dict()
+    t_log = t_dict["log"]
+
+    assert t_log["grammar_before"] == g.to_dict()
+    assert t_log["grammar_after"] == t_res.grammar.to_dict()
+    assert t_log["terminal_map"] == {"a": "T_A", "b": "T_B"}
+    assert any(r["rule"] == "S -> a A b" for r in t_log["removed_rules"])
+    assert any(r["rule"] == "T_A -> a" for r in t_log["added_rules"])
+    assert any(r["rule"] == "S -> T_A A T_B" for r in t_log["added_rules"])
+
+    b_res = binarize(t_res.grammar)
+    b_dict = b_res.to_dict()
+    b_log = b_dict["log"]
+
+    assert b_log["grammar_before"] == t_res.grammar.to_dict()
+    assert b_log["grammar_after"] == b_res.grammar.to_dict()
+    assert any(r["rule"] == "S -> T_A A T_B" for r in b_log["removed_rules"])
+    assert any(r["rule"] == "S -> T_A B1" for r in b_log["added_rules"])
+    assert any(r["rule"] == "B1 -> A T_B" for r in b_log["added_rules"])
+
+    # Đảm bảo serialize JSON thành công và không làm biến đổi dữ liệu gốc
+    dumped = json.dumps({"replace": t_dict, "binarize": b_dict}, ensure_ascii=False)
+    assert isinstance(dumped, str)
+    assert t_res.grammar.to_dict() == b_log["grammar_before"]
+
+
+def test_empty_grammar_and_variables_without_productions():
+    """Kiểm tra grammar chỉ có biến V={S, A} và không có luật sinh P={}."""
+    g = Grammar(variables={"S", "A"}, terminals=set(), start_symbol="S")
+    snapshot = g.to_dict()
+
+    t_res = replaceTerminals(g)
+    assert t_res.grammar.variables == {"S", "A"}
+    assert t_res.grammar.production_count() == 0
+    assert t_res.log.new_variables == []
+    assert g.to_dict() == snapshot
+
+    b_res = binarize(t_res.grammar)
+    assert b_res.grammar.variables == {"S", "A"}
+    assert b_res.grammar.production_count() == 0
+    assert b_res.log.new_variables == []
+    assert g.to_dict() == snapshot
+
+
+def test_multiple_long_rules_shared_terminals_and_unique_binarize_vars():
+    """Nhiều luật dài cùng grammar: tái sử dụng biến terminal và sinh biến B_i không trùng."""
+    g = Grammar(
+        variables={"S", "A", "B", "C", "D"},
+        terminals={"a", "b", "c"},
+        start_symbol="S",
+    )
+    g.add_production("S", ("a", "A", "B", "c"))
+    g.add_production("A", ("a", "B", "C"))
+    g.add_production("B", ("b", "C", "D"))
+    g.add_production("C", ("c",))
+    g.add_production("D", ("a",))
+
+    t_res = replaceTerminals(g)
+    assert set(t_res.terminal_map.keys()) == {"a", "b", "c"}
+    assert len(t_res.log.new_variables) == 3
+
+    b_res = binarize(t_res.grammar)
+    # Tổng số biến B_i không trùng nhau
+    assert len(b_res.log.new_variables) == len(set(b_res.log.new_variables))
+    assert len(b_res.log.new_variables) == 4  # S (2 biến) + A (1 biến) + B (1 biến)
+
+    _assert_valid_cnf(b_res.grammar)
+
+
+def test_special_terminals_collision_t_sym():
+    """Hai terminal đặc biệt (+ và *) cùng tạo base T_SYM phải sinh T_SYM và T_SYM_1."""
+    g = Grammar(variables={"S", "A"}, terminals={"+", "*", "a"}, start_symbol="S")
+    g.add_production("S", ("+", "A", "*"))
+    g.add_production("A", ("a",))
+
+    res = replaceTerminals(g)
+    assert set(res.terminal_map.keys()) == {"+", "*"}
+    v_plus = res.terminal_map["+"]
+    v_star = res.terminal_map["*"]
+    assert v_plus != v_star
+    assert {v_plus, v_star} == {"T_SYM", "T_SYM_1"}
+    assert ("+",) in res.grammar.get_productions(v_plus)
+    assert ("*",) in res.grammar.get_productions(v_star)
 
 
 def test_aliases_and_json_logs():
