@@ -9,7 +9,9 @@ from app.algorithms.cnf.remove_epsilon import (
     generate_fresh_start_symbol,
     removeEpsilon,
 )
-from app.algorithms.cnf.remove_unit import (
+from app.algorithms.cnf.unit import (
+    RemoveUnitResult,
+    UnitStepLog,
     build_unit_graph,
     compute_unit_closures,
     detect_unit_cycles,
@@ -51,6 +53,8 @@ __all__ = [
     "removeEpsilon",
 
     # T06 - Remove Unit Productions
+    "RemoveUnitResult",
+    "UnitStepLog",
     "build_unit_graph",
     "compute_unit_closures",
     "detect_unit_cycles",
