@@ -232,6 +232,18 @@ def test_invalid_input_raises_type_error(bad_input):
         binarize(bad_input)
 
 
+def test_undeclared_rhs_symbol_raises_value_error():
+    """Báo lỗi ValueError nếu vế phải chứa ký hiệu chưa khai báo trong variables hoặc terminals."""
+    g = Grammar(variables={"S"}, terminals={"a"}, start_symbol="S")
+    g.add_production("S", ("a", "z"))
+
+    with pytest.raises(ValueError, match="chưa được khai báo"):
+        replaceTerminals(g)
+
+    with pytest.raises(ValueError, match="chưa được khai báo"):
+        binarize(g)
+
+
 def test_aliases_and_json_logs():
     """Kiểm tra alias và khả năng serialize log sang JSON dict."""
     g = Grammar(variables={"S", "A"}, terminals={"a", "b"}, start_symbol="S")

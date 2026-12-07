@@ -75,7 +75,7 @@ A -> a
 
 ## 4. Thiết kế giải thuật & Độ phức tạp
 
-Toàn bộ thuật toán được cài đặt tại [`app/algorithms/cnf/binarize.py`](file:///d:/Document%20UEH/NNHT/cfg-cnf-cyk-visualizer/app/algorithms/cnf/binarize.py) và export tại [`app/algorithms/cnf/__init__.py`](file:///d:/Document%20UEH/NNHT/cfg-cnf-cyk-visualizer/app/algorithms/cnf/__init__.py).
+Toàn bộ thuật toán được cài đặt tại [`app/algorithms/cnf/binarize.py`](../../../app/algorithms/cnf/binarize.py) và export tại [`app/algorithms/cnf/__init__.py`](../../../app/algorithms/cnf/__init__.py).
 
 ### 4.1. Đảm bảo tên biến trung gian duy nhất
 
@@ -93,7 +93,7 @@ Gọi $|P|$ là số luật sinh ban đầu và $L = \sum_{(A \to \alpha) \in P}
 
 ## 5. Kịch bản kiểm thử & Kết quả
 
-Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](file:///d:/Document%20UEH/NNHT/cfg-cnf-cyk-visualizer/tests/test_cnf_binarize.py) gồm 16 test cases:
+Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](../../../tests/test_cnf_binarize.py) gồm 17 test cases:
 
 | STT | Hàm kiểm thử | Nội dung kiểm tra | Kết quả |
 |---|---|---|---|
@@ -107,7 +107,8 @@ Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](file:///d
 | 8 | `test_immutability_and_idempotence` | Bảo toàn grammar gốc và chạy lặp 2 lần không đổi | PASSED |
 | 9 | `test_invalid_input_raises_type_error` | Ném `TypeError` với `None`, chuỗi, số, list (4 cases) | PASSED |
 | 10 | `test_aliases_and_json_logs` | Kiểm tra alias và xuất log JSON đầy đủ | PASSED |
-| 11 | `test_full_cnf_pipeline_integration` | Tích hợp toàn pipeline `parseGrammar -> T04 -> T06 -> T07 -> T08` (3 cases) | PASSED |
+| 11 | `test_undeclared_rhs_symbol_raises_value_error` | Báo lỗi `ValueError` khi RHS chứa ký hiệu chưa khai báo | PASSED |
+| 12 | `test_full_cnf_pipeline_integration` | Tích hợp toàn pipeline `parseGrammar -> T04 -> T06 -> T07 -> T08` (3 cases) | PASSED |
 
 ### Kết quả chạy Pytest thực tế
 
@@ -116,10 +117,10 @@ Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](file:///d
 ```
 
 ```text
-============================= 16 passed in 1.16s ==============================
+============================= 17 passed in 1.16s ==============================
 ```
 
-Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **347 passed in 0.80s**.
+Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **349 passed in 0.86s**.
 
 ---
 
