@@ -294,7 +294,7 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
 1. **Chỉ kiểm tra cú pháp dạng chuẩn CNF:** `validateCNF` kiểm tra từng luật có thuộc `A -> BC`, `A -> a`, `S -> ε` hay không; nó **không** chứng minh văn phạm sau biến đổi sinh cùng ngôn ngữ với văn phạm gốc ($L(G') = L(G)$). Việc đối chiếu ngôn ngữ thuộc bộ test tích hợp (T05, T15, T16).
 2. **Khác biệt Hopcroft vs Sipser:** Hiện chấp nhận $S$ ở vế phải khi không có $S \to \varepsilon$. Nếu cần chuyển sang chuẩn Sipser chặt, chỉ cần bổ sung điều kiện kiểm tra `start in rhs` cho mọi luật nhị phân.
 3. **Lưu ý khi rà soát T06 & T08 (phục vụ T12 / T23):**
-   - Trong `binarize.py` (T08), tên biến trung gian `T_A`, `T_SYM_1` có dấu gạch dưới `_`, không khớp regex `[A-Z][0-9]*'*` của `tokenizer.py`. `validateCNF` nhận trực tiếp object `Grammar` nên hoạt động bình thường, nhưng không thể xuất CNF dạng text rồi parse lại bằng `parseGrammar` nếu chưa mở rộng tokenizer.
+   - Trong `binarize.py` (T08), tên biến trung gian `T_A`, `T_SYM_1` có dấu gạch dưới `_` *(đã được khắc phục ở nhánh `fix/tokenizer-cnf-consistency` bằng cách mở rộng regex `VARIABLE` trong `tokenizer.py` thành `[A-Z][0-9]*(?:_[A-Z0-9]+)*'*`, giúp round-trip CNF dạng text qua `parseGrammar` thành công).*
    - `binarize.py` chưa chia sẻ hậu tố chung giữa các luật dài nên số biến `B_i` có thể tăng đáng kể (cần theo dõi trong thực nghiệm T23).
    - Trong `remove_unit.py` (T06), dòng log Bước 4 dùng `"".join(rhs)` nên terminal nhiều ký tự như `("id", "num")` hiển thị dính thành `"idnum"` (chỉ ảnh hưởng chuỗi log).
 4. **Hợp đồng cho các task kế tiếp:**
@@ -326,7 +326,7 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
   ![T09 all tests passed](evidence/T09/t09-all-tests-passed.png)
 
 - [ ] Ảnh xác nhận GitHub Actions (`CI / test` và `CI / docker-build`) xanh (`evidence/T09/t09-ci-green.png`, *bổ sung sau khi CI chạy xong trên PR*).
-- [ ] Link Pull Request nhánh `feature/T09-cnf-validator` vào `develop` *(bổ sung sau khi tạo PR)*.
+- [x] Link Pull Request nhánh `feature/T09-cnf-validator` vào `develop` (đã merge): https://github.com/lunatran141/cfg-cnf-cyk-visualizer/pull/14
 
 ---
 
