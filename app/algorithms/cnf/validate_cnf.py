@@ -13,6 +13,7 @@ class CNFViolationCode(StrEnum):
     INVALID_LHS = "INVALID_LHS"
     UNDECLARED_SYMBOL = "UNDECLARED_SYMBOL"
     INVALID_START_SYMBOL = "INVALID_START_SYMBOL"
+    OVERLAPPING_SYMBOL_SETS = "OVERLAPPING_SYMBOL_SETS"
     EPSILON_NOT_START = "EPSILON_NOT_START"
     START_ON_RHS_WITH_EPSILON = "START_ON_RHS_WITH_EPSILON"
     UNIT_PRODUCTION = "UNIT_PRODUCTION"
@@ -127,7 +128,12 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
     start = grammar.start_symbol
     known_symbols = grammar.variables | grammar.terminals
     total_rules = grammar.production_count()
-    rules_with_start = _find_rules_with_symbol_on_rhs(grammar, start)
+    has_start_epsilon = isinstance(start, str) and EPSILON in grammar.get_productions(start)
+    rules_with_start = (
+        _find_rules_with_symbol_on_rhs(grammar, start)
+        if has_start_epsilon
+        else []
+    )
 
     violations: list[CNFViolation] = []
     rule_checks: list[CNFRuleCheck] = []
@@ -138,14 +144,41 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
     start_epsilon_rules = 0
     invalid_rules = 0
 
-    if total_rules > 0 and start not in grammar.variables:
+    invalid_start = (
+        not isinstance(start, str)
+        or not start.strip()
+        or ((total_rules > 0 or bool(grammar.variables)) and start not in grammar.variables)
+    )
+    if invalid_start:
+        start_label = start if isinstance(start, str) else repr(start)
+        if not isinstance(start, str) or not start.strip():
+            msg = "Ký hiệu bắt đầu (start_symbol) không được rỗng hoặc sai kiểu."
+        else:
+            msg = f"Ký hiệu bắt đầu '{start}' chưa được khai báo trong tập biến V."
         violations.append(
             CNFViolation(
                 code=CNFViolationCode.INVALID_START_SYMBOL,
-                lhs=start,
+                lhs=start_label,
                 rhs=None,
-                message=f"Ký hiệu bắt đầu '{start}' chưa được khai báo trong tập biến V.",
+                message=msg,
                 suggestion="Kiểm tra lại start_symbol hoặc khai báo luật sinh cho biến này bằng parseGrammar.",
+                fix_step="parseGrammar",
+            )
+        )
+
+    overlap = sorted(grammar.variables & grammar.terminals)
+    if overlap:
+        joined_overlap = ", ".join(overlap)
+        violations.append(
+            CNFViolation(
+                code=CNFViolationCode.OVERLAPPING_SYMBOL_SETS,
+                lhs=joined_overlap,
+                rhs=None,
+                message=(
+                    f"Tập biến V và tập terminal Σ phải rời nhau (V ∩ Σ = ∅), "
+                    f"phát hiện ký hiệu trùng: {joined_overlap}."
+                ),
+                suggestion="Tách biệt hoàn toàn tên biến và tên terminal trước khi kiểm chứng (chạy parseGrammar).",
                 fix_step="parseGrammar",
             )
         )
@@ -186,74 +219,9 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
                         fix_step="parseGrammar",
                     )
                 )
-            elif len(rhs) == 0:
-                if lhs != start:
-                    rule_codes.append(CNFViolationCode.EPSILON_NOT_START)
-                    violations.append(
-                        CNFViolation(
-                            code=CNFViolationCode.EPSILON_NOT_START,
-                            lhs=lhs,
-                            rhs=rhs,
-                            message=f"Luật {lhs} -> ε không hợp lệ vì '{lhs}' không phải ký hiệu bắt đầu '{start}'.",
-                            suggestion="Chạy bước removeEpsilon để khử các luật sinh ε ở biến khác start.",
-                            fix_step="removeEpsilon",
-                        )
-                    )
-                elif rules_with_start:
-                    sample = ", ".join(rules_with_start[:3])
-                    if len(rules_with_start) > 3:
-                        sample += f" (và {len(rules_with_start) - 3} luật khác)"
-                    rule_codes.append(CNFViolationCode.START_ON_RHS_WITH_EPSILON)
-                    violations.append(
-                        CNFViolation(
-                            code=CNFViolationCode.START_ON_RHS_WITH_EPSILON,
-                            lhs=lhs,
-                            rhs=rhs,
-                            message=(
-                                f"Văn phạm có {start} -> ε nhưng '{start}' vẫn xuất hiện ở vế phải: {sample}."
-                            ),
-                            suggestion=(
-                                "Chạy addFreshStart (hoặc removeEpsilon) để tạo ký hiệu bắt đầu mới "
-                                "không xuất hiện ở vế phải."
-                            ),
-                            fix_step="addFreshStart",
-                        )
-                    )
-                else:
-                    candidate_form = "S -> ε"
-            elif len(rhs) == 1:
-                if rhs[0] in grammar.terminals:
-                    candidate_form = "A -> a"
-                else:
-                    rule_codes.append(CNFViolationCode.UNIT_PRODUCTION)
-                    violations.append(
-                        CNFViolation(
-                            code=CNFViolationCode.UNIT_PRODUCTION,
-                            lhs=lhs,
-                            rhs=rhs,
-                            message=f"Luật {lhs} -> {rhs[0]} là luật đơn vị (vế phải chỉ gồm 1 biến).",
-                            suggestion="Chạy bước removeUnit để thay thế luật đơn vị bằng unit-closure.",
-                            fix_step="removeUnit",
-                        )
-                    )
-            elif len(rhs) == 2:
-                if rhs[0] in grammar.variables and rhs[1] in grammar.variables:
-                    candidate_form = "A -> BC"
-                else:
-                    terms = [s for s in rhs if s in grammar.terminals]
-                    joined = ", ".join(f"'{t}'" for t in terms)
-                    rule_codes.append(CNFViolationCode.TERMINAL_IN_BINARY)
-                    violations.append(
-                        CNFViolation(
-                            code=CNFViolationCode.TERMINAL_IN_BINARY,
-                            lhs=lhs,
-                            rhs=rhs,
-                            message=f"Luật độ dài 2 chứa terminal {joined} ở vế phải.",
-                            suggestion="Chạy bước replaceTerminals để thay terminal bằng biến trung gian T -> a.",
-                            fix_step="replaceTerminals",
-                        )
-                    )
-            else:
+
+            # Kiểm tra độ dài >= 3 độc lập vì không phụ thuộc ký hiệu lạ là biến hay terminal.
+            if len(rhs) >= 3:
                 has_terminal = any(sym in grammar.terminals for sym in rhs)
                 rule_codes.append(CNFViolationCode.LONG_RHS)
                 if has_terminal:
@@ -281,6 +249,74 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
                             fix_step="binarize",
                         )
                     )
+            elif not undeclared:
+                if len(rhs) == 0:
+                    if lhs != start:
+                        rule_codes.append(CNFViolationCode.EPSILON_NOT_START)
+                        violations.append(
+                            CNFViolation(
+                                code=CNFViolationCode.EPSILON_NOT_START,
+                                lhs=lhs,
+                                rhs=rhs,
+                                message=f"Luật {lhs} -> ε không hợp lệ vì '{lhs}' không phải ký hiệu bắt đầu '{start}'.",
+                                suggestion="Chạy bước removeEpsilon để khử các luật sinh ε ở biến khác start.",
+                                fix_step="removeEpsilon",
+                            )
+                        )
+                    elif rules_with_start:
+                        sample = ", ".join(rules_with_start[:3])
+                        if len(rules_with_start) > 3:
+                            sample += f" (và {len(rules_with_start) - 3} luật khác)"
+                        rule_codes.append(CNFViolationCode.START_ON_RHS_WITH_EPSILON)
+                        violations.append(
+                            CNFViolation(
+                                code=CNFViolationCode.START_ON_RHS_WITH_EPSILON,
+                                lhs=lhs,
+                                rhs=rhs,
+                                message=(
+                                    f"Văn phạm có {start} -> ε nhưng '{start}' vẫn xuất hiện ở vế phải: {sample}."
+                                ),
+                                suggestion=(
+                                    "Chạy addFreshStart (hoặc removeEpsilon) để tạo ký hiệu bắt đầu mới "
+                                    "không xuất hiện ở vế phải."
+                                ),
+                                fix_step="addFreshStart",
+                            )
+                        )
+                    else:
+                        candidate_form = "S -> ε"
+                elif len(rhs) == 1:
+                    if rhs[0] in grammar.terminals:
+                        candidate_form = "A -> a"
+                    else:
+                        rule_codes.append(CNFViolationCode.UNIT_PRODUCTION)
+                        violations.append(
+                            CNFViolation(
+                                code=CNFViolationCode.UNIT_PRODUCTION,
+                                lhs=lhs,
+                                rhs=rhs,
+                                message=f"Luật {lhs} -> {rhs[0]} là luật đơn vị (vế phải chỉ gồm 1 biến).",
+                                suggestion="Chạy bước removeUnit để thay thế luật đơn vị bằng unit-closure.",
+                                fix_step="removeUnit",
+                            )
+                        )
+                elif len(rhs) == 2:
+                    if rhs[0] in grammar.variables and rhs[1] in grammar.variables:
+                        candidate_form = "A -> BC"
+                    else:
+                        terms = [s for s in rhs if s in grammar.terminals]
+                        joined = ", ".join(f"'{t}'" for t in terms)
+                        rule_codes.append(CNFViolationCode.TERMINAL_IN_BINARY)
+                        violations.append(
+                            CNFViolation(
+                                code=CNFViolationCode.TERMINAL_IN_BINARY,
+                                lhs=lhs,
+                                rhs=rhs,
+                                message=f"Luật độ dài 2 chứa terminal {joined} ở vế phải.",
+                                suggestion="Chạy bước replaceTerminals để thay terminal bằng biến trung gian T -> a.",
+                                fix_step="replaceTerminals",
+                            )
+                        )
 
             if rule_codes:
                 form = "invalid"
@@ -304,9 +340,12 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
             )
 
     if total_rules == 0:
-        warnings.append(
-            "Văn phạm không có luật sinh nào (ngôn ngữ rỗng); được coi là CNF hợp lệ và CYK sẽ từ chối mọi chuỗi."
-        )
+        if violations:
+            warnings.append("Văn phạm không có luật sinh nào (ngôn ngữ rỗng).")
+        else:
+            warnings.append(
+                "Văn phạm không có luật sinh nào (ngôn ngữ rỗng); được coi là CNF hợp lệ và CYK sẽ từ chối mọi chuỗi."
+            )
     else:
         empty_vars = sorted(
             var for var in grammar.variables if not grammar.productions.get(var)
@@ -316,12 +355,6 @@ def validate_cnf(grammar: Grammar) -> ValidateCNFResult:
                 f"Các biến chưa có luật sinh: {', '.join(empty_vars)}. "
                 "Nên chạy removeUseless để loại ký hiệu vô ích."
             )
-
-    overlap = sorted(grammar.variables & grammar.terminals)
-    if overlap:
-        warnings.append(
-            f"Ký hiệu xuất hiện ở cả tập biến V và tập terminal Σ: {', '.join(overlap)}."
-        )
 
     valid_rules = binary_rules + terminal_rules + start_epsilon_rules
     summary = {
