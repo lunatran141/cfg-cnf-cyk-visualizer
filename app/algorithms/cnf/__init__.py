@@ -42,6 +42,15 @@ from app.algorithms.cnf.binarize import (
     replaceTerminals,
     replace_terminals,
 )
+from app.algorithms.cnf.validate_cnf import (
+    CNFRuleCheck,
+    CNFViolation,
+    CNFViolationCode,
+    ValidateCNFResult,
+    validate_cnf,
+    validateCNF,
+)
+
 __all__ = [
     # T04 - Remove Epsilon Productions
     "EpsilonStepLog",
@@ -83,4 +92,12 @@ __all__ = [
     "binarize_productions",
     "replaceTerminals",
     "replace_terminals",
+
+    # T09 - CNF Validator
+    "CNFRuleCheck",
+    "CNFViolation",
+    "CNFViolationCode",
+    "ValidateCNFResult",
+    "validate_cnf",
+    "validateCNF",
 ]
