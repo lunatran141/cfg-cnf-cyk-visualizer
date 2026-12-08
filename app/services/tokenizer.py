@@ -1,7 +1,8 @@
-"""Tokenizer cho văn phạm phi ngữ cảnh CFG."""
+"""Tokenizer cho văn phạm phi ngữ cảnh CFG và chuỗi kiểm tra CYK."""
 
-import re
+from collections.abc import Iterable
 from dataclasses import dataclass
+import re
 
 
 @dataclass(frozen=True)
@@ -14,16 +15,18 @@ class Token:
     column: int
 
 
-# Quy tắc nhận diện token theo thứ tự ưu tiên.
+# Quy tắc nhận diện token theo thứ tự ưu tiên (ARROW trước TERMINAL để không tách nhầm '->').
 TOKEN_PATTERN = re.compile(
     r"(?P<ARROW>->|→)"
     r"|(?P<PIPE>\|)"
     r"|(?P<EPSILON>ε)"
-    r"|(?P<VARIABLE>[A-Z][0-9]*'*)"
-    r"|(?P<TERMINAL>id|num|[a-z0-9])"
+    r"|(?P<VARIABLE>[A-Z][0-9]*(?:_[A-Z0-9]+)*'*)"
+    r"|(?P<TERMINAL>id|num|[a-z0-9+\-*/()])"
     r"|(?P<WHITESPACE>[ \t]+)"
     r"|(?P<INVALID>.)"
 )
+
+DEFAULT_WORD_PATTERN = re.compile(r"id|num|.")
 
 
 def tokenize_line(
@@ -68,3 +71,35 @@ def tokenize(text: str) -> list[Token]:
         )
 
     return tokens
+
+
+def tokenize_word(
+    word: str,
+    terminals: Iterable[str] | None = None,
+) -> list[str]:
+    """Tách chuỗi kiểm tra w thành danh sách token cho CYK.
+
+    Quy ước thống nhất cho T13/T14 và giao diện:
+    - Chuỗi rỗng, chỉ có khoảng trắng hoặc 'ε' trả về [] (chuỗi rỗng).
+    - Nếu có khoảng trắng thì tách theo khoảng trắng (vd: 'id + num', 'i d').
+    - Nếu không có khoảng trắng thì tách tham lam theo token dài nhất dựa trên
+      terminals (nếu có truyền), hoặc ưu tiên 'id'/'num' rồi tới từng ký tự.
+    """
+    if not isinstance(word, str):
+        raise TypeError("Chuỗi kiểm tra phải là kiểu str.")
+
+    stripped = word.strip()
+    if not stripped or stripped == "ε":
+        return []
+
+    if any(ch.isspace() for ch in stripped):
+        return stripped.split()
+
+    if terminals is not None:
+        ordered = sorted({t for t in terminals if t}, key=lambda t: (-len(t), t))
+        if not ordered:
+            return list(stripped)
+        pattern = re.compile("|".join(re.escape(t) for t in ordered) + "|.")
+        return pattern.findall(stripped)
+
+    return DEFAULT_WORD_PATTERN.findall(stripped)

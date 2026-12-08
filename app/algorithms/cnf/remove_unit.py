@@ -192,7 +192,7 @@ def remove_unit_productions(grammar: Grammar) -> RemoveUnitResult:
     new_grammar = Grammar(
         variables=set(grammar.variables),
         terminals=set(grammar.terminals),
-        productions={v: set() for v in grammar.variables},
+        productions={},
         start_symbol=grammar.start_symbol,
     )
 
