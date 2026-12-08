@@ -25,7 +25,7 @@
 
 ### 2.2. Phạm vi
 
-- **Trong phạm vi T09:** Cài đặt `app/algorithms/cnf/validate_cnf.py`, export trong `app/algorithms/cnf/__init__.py`, viết 46 test case trong `tests/test_validate_cnf.py` (kèm test tích hợp pipeline T04 -> T08) và tài liệu `T09-cnf-validator.md`.
+- **Trong phạm vi T09:** Cài đặt `app/algorithms/cnf/validate_cnf.py`, export trong `app/algorithms/cnf/__init__.py`, viết 53 test case trong `tests/test_validate_cnf.py` (kèm test tích hợp pipeline T04 -> T08) và tài liệu `T09-cnf-validator.md`. *(Bản gốc PR #14 gồm 46 test; bổ sung thêm 7 test ở `fix/T09-validator-strict` theo review của nhóm trưởng.)*
 - **Ngoài phạm vi T09:** Không sửa mã nguồn thuật toán của các task khác (T02–T08); không dựng chỉ mục CNF (T11) và chưa ghép bộ log tổng hợp toàn pipeline (T12).
 
 ---
@@ -57,17 +57,17 @@ Một văn phạm phi ngữ cảnh $G = (V, \Sigma, P, S)$ ở **Dạng chuẩn 
 |---:|---|---|---|---|---|
 | 1 | `INVALID_LHS` | Theo luật | `lhs ∉ V` | `parseGrammar` | Vế trái phải là biến hợp lệ trong tập `V` |
 | 2 | `UNDECLARED_SYMBOL` | Theo luật | Có ký hiệu `s` trong `rhs` với `s ∉ V ∪ Σ` | `parseGrammar` | Khai báo đủ biến và terminal trước khi kiểm chứng |
-| 3 | `INVALID_START_SYMBOL` | Cấp grammar (`rhs=None`) | Có ít nhất 1 luật (`|P| > 0`) nhưng `S ∉ V` | `parseGrammar` | Kiểm tra lại `start_symbol` hoặc khai báo luật cho `S` |
-| 4 | `EPSILON_NOT_START` | Theo luật | `rhs == ()` và `lhs != S` | `removeEpsilon` | Khử luật sinh $\varepsilon$ ở các biến khác `S` |
-| 5 | `START_ON_RHS_WITH_EPSILON` | Theo luật | `lhs == S`, `rhs == ()` và `S` nằm ở vế phải luật khác (hoặc chính nó) | `addFreshStart` | Tạo ký hiệu bắt đầu mới (`S0`) không xuất hiện ở vế phải |
-| 6 | `UNIT_PRODUCTION` | Theo luật | `len(rhs) == 1` và `rhs[0] ∈ V` | `removeUnit` | Khử luật đơn vị `A -> B` bằng unit-closure |
-| 7 | `TERMINAL_IN_BINARY` | Theo luật | `len(rhs) == 2` và có terminal (`aB`, `Ab`, `ab`) | `replaceTerminals` | Thay terminal bằng biến trung gian `T -> a` |
-| 8 | `LONG_RHS` | Theo luật | `len(rhs) >= 3` | `binarize` *(hoặc `replaceTerminals` nếu còn terminal)* | Nếu còn terminal thì chạy `replaceTerminals` trước, rồi chạy `binarize` |
+| 3 | `INVALID_START_SYMBOL` | Cấp grammar (`rhs=None`) | `start_symbol` rỗng/sai kiểu, hoặc `(|P| > 0` hay `V ≠ ∅)` mà `S ∉ V` | `parseGrammar` | Kiểm tra lại `start_symbol` hoặc khai báo luật cho `S` |
+| 4 | `OVERLAPPING_SYMBOL_SETS` | Cấp grammar (`rhs=None`) | Tập biến và tập terminal giao nhau (`V ∩ Σ ≠ ∅`) | `parseGrammar` | Tách biệt hoàn toàn tên biến và tên terminal ($V \cap \Sigma = \emptyset$) |
+| 5 | `EPSILON_NOT_START` | Theo luật | `rhs == ()` và `lhs != S` | `removeEpsilon` | Khử luật sinh $\varepsilon$ ở các biến khác `S` |
+| 6 | `START_ON_RHS_WITH_EPSILON` | Theo luật | `lhs == S`, `rhs == ()` và `S` nằm ở vế phải luật khác (hoặc chính nó) | `addFreshStart` | Tạo ký hiệu bắt đầu mới (`S0`) không xuất hiện ở vế phải |
+| 7 | `UNIT_PRODUCTION` | Theo luật | `len(rhs) == 1` và `rhs[0] ∈ V` | `removeUnit` | Khử luật đơn vị `A -> B` bằng unit-closure |
+| 8 | `TERMINAL_IN_BINARY` | Theo luật | `len(rhs) == 2` và có terminal (`aB`, `Ab`, `ab`) | `replaceTerminals` | Thay terminal bằng biến trung gian `T -> a` |
+| 9 | `LONG_RHS` | Theo luật | `len(rhs) >= 3` *(kiểm tra độc lập ngay cả khi có `UNDECLARED_SYMBOL`)* | `binarize` *(hoặc `replaceTerminals` nếu còn terminal)* | Nếu còn terminal thì chạy `replaceTerminals` trước, rồi chạy `binarize` |
 
-Ngoài 8 lỗi trên, `warnings` ghi nhận 3 tình huống không làm `is_cnf = False`:
+Ngoài 9 lỗi trên, `warnings` ghi nhận 2 tình huống không làm `is_cnf = False`:
 - Văn phạm không có luật sinh nào (`total_rules == 0`).
 - Có biến thuộc `V` nhưng chưa có luật sinh (gợi ý chạy `removeUseless`).
-- Trường hợp `Grammar` dựng thủ công có ký hiệu nằm ở cả `V` và `Σ` ($V \cap \Sigma \neq \emptyset$).
 
 ---
 
@@ -77,7 +77,7 @@ Ngoài 8 lỗi trên, `warnings` ghi nhận 3 tình huống không làm `is_cnf 
 
 Cài đặt tại [validate_cnf.py](../../../app/algorithms/cnf/validate_cnf.py), re-export qua [`__init__.py`](../../../app/algorithms/cnf/__init__.py):
 
-- `CNFViolationCode(StrEnum)`: 8 mã vi phạm dạng chuỗi, tương thích Python 3.11+.
+- `CNFViolationCode(StrEnum)`: 9 mã vi phạm dạng chuỗi, tương thích Python 3.11+.
 - `CNFViolation`: `code`, `lhs`, `rhs` (`Production | None`), `message`, `suggestion`, `fix_step`, `to_dict()`.
 - `CNFRuleCheck`: `lhs`, `rhs`, `form`, `codes`, property `is_valid`, `to_dict()`.
 - `ValidateCNFResult`: `is_cnf`, `violations`, `rule_checks`, `warnings`, `summary`, `to_dict()` (kèm `"step": "validate_cnf"` để tích hợp T12).
@@ -95,11 +95,15 @@ function validate_cnf(G):
 
     S <- G.start_symbol
     known <- G.variables ∪ G.terminals
-    rules_with_start <- all rules (A -> alpha) sorted where S in alpha
+    has_start_eps <- (S is str) and (ε in G.get_productions(S))
+    rules_with_start <- all rules (A -> alpha) sorted where S in alpha if has_start_eps else []
     violations <- [], rule_checks <- [], warnings <- []
 
-    if |P| > 0 and S not in G.variables:
+    if S not str or S.strip() == "" or ((|P| > 0 or V != ∅) and S not in G.variables):
         add INVALID_START_SYMBOL(lhs=S, rhs=None) to violations
+
+    if G.variables ∩ G.terminals != ∅:
+        add OVERLAPPING_SYMBOL_SETS(rhs=None) to violations
 
     for each lhs in sorted(G.productions.keys()):
         for each rhs in sorted(G.productions[lhs]):
@@ -112,25 +116,27 @@ function validate_cnf(G):
             undeclared <- unique symbols in rhs not in known
             if undeclared is not empty:
                 append UNDECLARED_SYMBOL to codes and violations
-            else if len(rhs) == 0:
-                if lhs != S:
-                    append EPSILON_NOT_START
-                else if rules_with_start is not empty:
-                    append START_ON_RHS_WITH_EPSILON
-                else:
-                    form <- "S -> ε"
-            else if len(rhs) == 1:
-                if rhs[0] in G.terminals:
-                    form <- "A -> a"
-                else:
-                    append UNIT_PRODUCTION
-            else if len(rhs) == 2:
-                if rhs[0] in G.variables and rhs[1] in G.variables:
-                    form <- "A -> BC"
-                else:
-                    append TERMINAL_IN_BINARY
-            else:
+
+            if len(rhs) >= 3:
                 append LONG_RHS (fix_step = "replaceTerminals" if any terminal in rhs else "binarize")
+            else if undeclared is empty:
+                if len(rhs) == 0:
+                    if lhs != S:
+                        append EPSILON_NOT_START
+                    else if rules_with_start is not empty:
+                        append START_ON_RHS_WITH_EPSILON
+                    else:
+                        form <- "S -> ε"
+                else if len(rhs) == 1:
+                    if rhs[0] in G.terminals:
+                        form <- "A -> a"
+                    else:
+                        append UNIT_PRODUCTION
+                else if len(rhs) == 2:
+                    if rhs[0] in G.variables and rhs[1] in G.variables:
+                        form <- "A -> BC"
+                    else:
+                        append TERMINAL_IN_BINARY
 
             if codes is not empty:
                 form <- "invalid"
@@ -140,7 +146,7 @@ function validate_cnf(G):
 
             append CNFRuleCheck(lhs, rhs, form, codes) to rule_checks
 
-    collect warnings (empty grammar, variables without rules, V ∩ Σ overlap)
+    collect warnings (empty grammar, variables without rules)
     return ValidateCNFResult(is_cnf=(len(violations) == 0), ...)
 ```
 
@@ -270,19 +276,20 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
 | `tests/test_cnf_unit.py` | T06 (TV3) | 20 | 20 | 0 | — |
 | `tests/test_remove_useless.py` | T07 (TV5) | 70 | 70 | 0 | — |
 | `tests/test_cnf_binarize.py` | T08 (TV3) | 21 | 21 | 0 | — |
-| **`tests/test_validate_cnf.py`** | **T09 (TV2)** | **46** | **46** | **0** | **0.41s** |
-| **Tổng toàn dự án (`python -m pytest -v`)** | **T01–T09** | **399** | **399** | **0** | **0.77s** |
+| `tests/test_tokenizer_cnf_sync.py` | Fix đồng bộ (PR #15, TV2) | 36 | 36 | 0 | — |
+| **`tests/test_validate_cnf.py`** | **T09 (TV2)** | **53** | **53** | **0** | **0.41s** |
+| **Tổng toàn dự án (`python -m pytest -v`)** | **T01–T09 + PR #15** | **442** | **442** | **0** | **0.71s** |
 
-> *Ghi chú:* Thời gian chạy trong bảng chỉ mang tính tham khảo. Thời gian chạy phụ thuộc cấu hình máy và môi trường Python.
+> *Ghi chú:* Thời gian chạy trong bảng chỉ mang tính tham khảo. Thời gian chạy phụ thuộc cấu hình máy và môi trường Python. *(Mốc lịch sử: khi merge PR #14 của T09 là **399/399** với 46 test T09; sau khi merge PR #15 `fix/tokenizer-cnf-consistency` là **435/435**; sau bản siết chặt review `fix/T09-validator-strict` là **442/442** với 53 test T09.)*
 
 *(Lỗi nhỏ phát hiện trong lần chạy đầu: `test_deterministic_output` dùng biến `C` ở vế phải nhưng quên khai báo dòng `C -> c`, khiến `parseGrammar` báo `UNDEFINED_VARIABLE`. Sau khi thêm `C -> c`, cả 46/46 test T09 và 399/399 test toàn dự án đều PASS.)*
 
-### 7.4. Ma trận kiểm thử T09 (`tests/test_validate_cnf.py` - 46 test)
+### 7.4. Ma trận kiểm thử T09 (`tests/test_validate_cnf.py` - 53 test)
 
 | Nhóm kiểm thử | Số test | Kịch bản chính | Expected | Actual | Trạng thái |
 |---|---:|---|---|---|---|
 | `TestValidCNF` | 9 | CNF chuẩn `A->BC`/`A->a`; `S0->ε` không ở RHS; chỉ có `S0->ε`; terminal `id`/`num` + biến `T_ID`/`B1`; `S->SA\|a` (Hopcroft); `Grammar()` rỗng; `V={S}, P={}` và `P={"S": set()}`; biến thừa không có luật | `is_cnf=True`, `violations=[]`, có `warnings` đúng trường hợp rỗng / biến trống | 9/9 khớp | **PASS** |
-| `TestCNFViolations` | 17 | `EPSILON_NOT_START`; `START_ON_RHS_WITH_EPSILON` (1 luật & rút gọn khi > 3 luật); `UNIT_PRODUCTION` (`S->A`, `S->S`); `TERMINAL_IN_BINARY` (`aB`, `Ab`, `ab`, `id num`); `LONG_RHS` thuần biến vs có terminal; `UNDECLARED_SYMBOL` (lọc trùng); `INVALID_LHS`; kết hợp `INVALID_LHS` + `LONG_RHS`; `INVALID_START_SYMBOL`; `S->ε` khi `S∉V`; cảnh báo `V ∩ Σ ≠ ∅` | `is_cnf=False`, đúng mã `CNFViolationCode`, đúng `fix_step`, `summary` nhất quán | 17/17 khớp | **PASS** |
+| `TestCNFViolations` | 24 | Đủ 9 mã lỗi (gồm `OVERLAPPING_SYMBOL_SETS` cho $V \cap \Sigma \neq \emptyset$); `START_ON_RHS_WITH_EPSILON` (1 luật & rút gọn > 3 luật); `UNIT_PRODUCTION` (`S->A`, `S->S`); `TERMINAL_IN_BINARY` (`aB`, `Ab`, `ab`, `id num`); `LONG_RHS` thuần biến vs có terminal; `UNDECLARED_SYMBOL` (lọc trùng, tách độc lập `LONG_RHS` trên `S->AZa`, không đoán `UNIT_PRODUCTION` trên `S->Z`); `INVALID_LHS` + `LONG_RHS`; `INVALID_START_SYMBOL` kể cả khi `P={}` (`""`, `"   "`, `S∉V`, `None`); tối ưu bỏ qua quét `rules_with_start` khi không có `S->ε` | `is_cnf=False`, đúng mã `CNFViolationCode`, đúng `fix_step`, `summary` nhất quán | 24/24 khớp | **PASS** |
 | `TestMultipleViolations` | 2 | Văn phạm có 5 lỗi khác nhau cùng lúc; kiểm tra bất biến `summary` | Trả đủ 5 lỗi theo thứ tự sorted, `valid_rules + invalid_rules == total_rules` | 2/2 khớp | **PASS** |
 | `TestValidateCNFContract` | 9 | Input sai kiểu (`None`, `str`, `int`, `dict`, `list`); bất biến `deepcopy`; chạy lặp 3 lần determinism; `json.dumps` (gồm `rhs=None`); alias `validateCNF is validate_cnf` | `TypeError` với input sai; không mutate; JSON hợp lệ | 9/9 khớp | **PASS** |
 | `TestCNFPipelineValidation` | 9 | 7 grammar chạy trọn pipeline T04->T08 rồi `validateCNF`; kiểm tra **từng bước** lỗi biến mất đúng thứ tự trên `S->ASA\|aB, A->B\|S, B->b\|ε`; chu trình ngôn ngữ rỗng `S->A->B->A` | Sau mỗi bước hết đúng mã lỗi tương ứng; cuối pipeline `is_cnf=True` | 9/9 khớp | **PASS** |
@@ -294,7 +301,7 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
 1. **Chỉ kiểm tra cú pháp dạng chuẩn CNF:** `validateCNF` kiểm tra từng luật có thuộc `A -> BC`, `A -> a`, `S -> ε` hay không; nó **không** chứng minh văn phạm sau biến đổi sinh cùng ngôn ngữ với văn phạm gốc ($L(G') = L(G)$). Việc đối chiếu ngôn ngữ thuộc bộ test tích hợp (T05, T15, T16).
 2. **Khác biệt Hopcroft vs Sipser:** Hiện chấp nhận $S$ ở vế phải khi không có $S \to \varepsilon$. Nếu cần chuyển sang chuẩn Sipser chặt, chỉ cần bổ sung điều kiện kiểm tra `start in rhs` cho mọi luật nhị phân.
 3. **Lưu ý khi rà soát T06 & T08 (phục vụ T12 / T23):**
-   - Trong `binarize.py` (T08), tên biến trung gian `T_A`, `T_SYM_1` có dấu gạch dưới `_` *(đã được khắc phục ở nhánh `fix/tokenizer-cnf-consistency` bằng cách mở rộng regex `VARIABLE` trong `tokenizer.py` thành `[A-Z][0-9]*(?:_[A-Z0-9]+)*'*`, giúp round-trip CNF dạng text qua `parseGrammar` thành công).*
+   - Trong `binarize.py` (T08), tên biến trung gian `T_A`, `T_SYM_1` có dấu gạch dưới `_` *(đã merge vào `develop` qua **PR #15** `fix/tokenizer-cnf-consistency`: mở rộng regex `VARIABLE` trong `tokenizer.py` thành `[A-Z][0-9]*(?:_[A-Z0-9]+)*'*`, giúp round-trip CNF dạng text qua `parseGrammar` thành công).*
    - `binarize.py` chưa chia sẻ hậu tố chung giữa các luật dài nên số biến `B_i` có thể tăng đáng kể (cần theo dõi trong thực nghiệm T23).
    - Trong `remove_unit.py` (T06), dòng log Bước 4 dùng `"".join(rhs)` nên terminal nhiều ký tự như `("id", "num")` hiển thị dính thành `"idnum"` (chỉ ảnh hưởng chuỗi log).
 4. **Hợp đồng cho các task kế tiếp:**
@@ -343,4 +350,4 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
 ## 12. Khai báo sử dụng AI
 
 - **Công cụ sử dụng:** Trợ lý AI hỗ trợ rà soát tích hợp pipeline T01–T08, đề xuất danh mục mã lỗi `CNFViolationCode`, viết khung code `validate_cnf.py`, bộ test `test_validate_cnf.py` và biên tập tài liệu Markdown.
-- **Phần tự kiểm chứng:** Đã trực tiếp kiểm tra các quy ước thiết kế (chuẩn Hopcroft, xử lý văn phạm rỗng), chạy `pytest` xác nhận **46/46 test T09** và **399/399 test toàn dự án** đều PASS, đối chiếu ví dụ JSON thực tế và nắm rõ logic để bảo vệ.
+- **Phần tự kiểm chứng:** Đã trực tiếp kiểm tra các quy ước thiết kế (chuẩn Hopcroft, xử lý văn phạm rỗng, $V \cap \Sigma = \emptyset$), chạy `pytest` xác nhận **53/53 test T09** và **442/442 test toàn dự án** đều PASS, đối chiếu ví dụ JSON thực tế và nắm rõ logic để bảo vệ.

@@ -348,16 +348,103 @@ class TestCNFViolations:
         assert result.summary["start_epsilon_rules"] == 0
         assert result.summary["invalid_rules"] == 1
 
-    def test_symbol_in_both_variables_and_terminals_warns(self):
+    def test_overlapping_symbol_sets_is_violation(self):
         grammar = Grammar(
-            variables={"S", "a"},
-            terminals={"a"},
-            productions={"S": {("a",)}, "a": {("a",)}},
+            variables={"S", "X"},
+            terminals={"X"},
+            productions={"S": {("X",)}},
             start_symbol="S",
         )
         result = validateCNF(grammar)
 
-        assert any("a" in w and "Σ" in w for w in result.warnings)
+        assert not result.is_cnf
+        assert len(result.violations) == 1
+        v = result.violations[0]
+        assert v.code == CNFViolationCode.OVERLAPPING_SYMBOL_SETS
+        assert v.rhs is None
+        assert v.to_dict()["rule"] is None
+        assert v.fix_step == "parseGrammar"
+        assert "X" in v.message
+
+    def test_undeclared_symbol_and_long_rhs_both_reported(self):
+        grammar = Grammar(
+            variables={"S", "A"},
+            terminals={"a"},
+            productions={"S": {("A", "Z", "a")}, "A": {("a",)}},
+            start_symbol="S",
+        )
+        result = validateCNF(grammar)
+
+        assert not result.is_cnf
+        assert [v.code for v in result.violations] == [
+            CNFViolationCode.UNDECLARED_SYMBOL,
+            CNFViolationCode.LONG_RHS,
+        ]
+        bad_check = next(rc for rc in result.rule_checks if rc.lhs == "S")
+        assert bad_check.codes == (
+            CNFViolationCode.UNDECLARED_SYMBOL,
+            CNFViolationCode.LONG_RHS,
+        )
+        assert result.summary["invalid_rules"] == 1
+        assert result.summary["violation_count"] == 2
+
+    def test_undeclared_symbol_len_1_does_not_guess_unit(self):
+        grammar = Grammar(
+            variables={"S"},
+            terminals={"a"},
+            productions={"S": {("Z",)}},
+            start_symbol="S",
+        )
+        result = validateCNF(grammar)
+
+        assert not result.is_cnf
+        assert [v.code for v in result.violations] == [
+            CNFViolationCode.UNDECLARED_SYMBOL,
+        ]
+
+    @pytest.mark.parametrize(
+        "variables,start_symbol",
+        [
+            (set(), ""),
+            ({"S"}, "   "),
+            ({"A"}, "S"),
+            ({"S"}, None),
+        ],
+    )
+    def test_empty_productions_with_invalid_start_symbol(self, variables, start_symbol):
+        grammar = Grammar(
+            variables=variables,
+            terminals=set(),
+            productions={},
+            start_symbol=start_symbol,
+        )
+        result = validateCNF(grammar)
+
+        assert not result.is_cnf
+        assert [v.code for v in result.violations] == [
+            CNFViolationCode.INVALID_START_SYMBOL,
+        ]
+
+    def test_skips_start_rhs_scan_when_no_start_epsilon(self, monkeypatch):
+        import importlib
+
+        mod = importlib.import_module("app.algorithms.cnf.validate_cnf")
+
+        calls = 0
+        original = mod._find_rules_with_symbol_on_rhs
+
+        def spy(g, target):
+            nonlocal calls
+            calls += 1
+            return original(g, target)
+
+        monkeypatch.setattr(mod, "_find_rules_with_symbol_on_rhs", spy)
+
+        validateCNF(_parse_valid("S -> A B\nA -> a\nB -> b"))
+        assert calls == 0
+
+        validateCNF(_parse_valid("S -> S S | a | ε"))
+        assert calls == 1
 
 
 class TestMultipleViolations:
