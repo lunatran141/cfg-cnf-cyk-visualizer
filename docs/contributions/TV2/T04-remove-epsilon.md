@@ -343,7 +343,7 @@ B -> bB | ε
 ### 10.1. Môi trường kiểm thử
 
 - Hệ điều hành: Windows
-- Python local: `3.13.7` (cú pháp tương thích hoàn toàn Python `3.11` của GitHub Actions CI)
+- Python: `3.11` (theo môi trường chuẩn của repository / CI; kết quả có thể khác nhẹ về thời gian giữa các máy)
 - Pytest: `9.2.0`
 - Môi trường ảo: `.venv` cài theo `requirements.txt`
 
@@ -371,6 +371,8 @@ B -> bB | ε
 | T01 Flask skeleton (`tests/test_app.py`) | 4 | 4 | 0 |
 | T02 Parser CFG (`tests/test_parser.py`) | 46 | 46 | 0 |
 | **Tổng toàn dự án** | **102** | **102** | **0** |
+
+> *Ghi chú:* Tổng 102 test là số liệu tại thời điểm merge T04 (PR #5: T01 + T02 + T04). Thời gian chạy phụ thuộc cấu hình máy và môi trường Python.
 
 ### 10.4. Các trường hợp biên đã kiểm chứng
 
@@ -420,12 +422,15 @@ B -> bB | ε
 
 ---
 
-## 13. Minh chứng cần bổ sung trước khi tổng hợp báo cáo
+## 13. Minh chứng
 
-- [ ] Ảnh chụp kết quả chạy `.venv\Scripts\python -m pytest tests/test_remove_epsilon.py -v` (52 passed).
-- [ ] Ảnh chụp kết quả chạy `.venv\Scripts\python -m pytest -v` toàn dự án (102 passed).
-- [ ] Link Pull Request nhánh `feature/T04-remove-epsilon` vào `develop`.
-- [ ] Ảnh xác nhận 2 job GitHub Actions (`CI / test` và `CI / docker-build`) xanh sau khi đẩy PR.
+- [x] Link Pull Request nhánh `feature/T04-remove-epsilon` vào `develop` (đã merge): https://github.com/lunatran141/cfg-cnf-cyk-visualizer/pull/5
+- [x] Ảnh chụp kết quả chạy riêng T04 (`pytest tests/test_remove_epsilon.py -v` - **52 passed**):
+
+  ![T04 task tests passed](evidence/T04/t04-task-tests-passed.png)
+
+- [ ] Ảnh chụp kết quả chạy toàn dự án (`pytest -v`): `evidence/T04/t04-all-tests-passed.png`.
+- [ ] Ảnh xác nhận 2 job GitHub Actions (`CI / test` và `CI / docker-build`) xanh: `evidence/T04/t04-ci-green.png`.
 
 ---
 
