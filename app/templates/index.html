@@ -16,7 +16,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
+        href="{{ url_for('static', filename='css/style.css', v='2') }}"
     >
 </head>
 
@@ -37,46 +37,96 @@
             </div>
 
             <span class="status-badge">
-                Skeleton T01
+                CFG → CNF → CYK
             </span>
         </div>
     </header>
 
     <main class="app-container">
-        <section class="workspace-panel input-panel">
+        <section class="workspace-panel input-panel" aria-label="Bảng nhập văn phạm CFG">
             <div class="panel-heading">
                 <div>
                     <p class="step-label">Bước 1</p>
-                    <h2>Nhập dữ liệu</h2>
+                    <h2>Nhập văn phạm CFG &amp; Chuỗi</h2>
                 </div>
 
-                <button
-                    id="load-example-button"
-                    class="button button-secondary"
-                    type="button"
-                >
-                    Dùng ví dụ
-                </button>
+                <div class="example-controls">
+                    <label class="sr-only" for="example-select">Chọn ví dụ mẫu</label>
+                    <select id="example-select" class="example-select" aria-label="Chọn ví dụ mẫu">
+                        <option value="cyk_classic">Ví dụ 1: CYK kinh điển (CNF)</option>
+                        <option value="cfg_general">Ví dụ 2: CFG tổng quát (ε, unit, dài)</option>
+                        <option value="arithmetic">Ví dụ 3: Biểu thức số học (+, *, id)</option>
+                        <option value="syntax_errors">Ví dụ 4: Mẫu nhiều lỗi cú pháp</option>
+                    </select>
+
+                    <button
+                        id="load-example-button"
+                        class="button button-secondary"
+                        type="button"
+                    >
+                        Nạp ví dụ
+                    </button>
+                </div>
             </div>
 
-            <form id="grammar-form">
+            <form id="grammar-form" novalidate>
                 <div class="form-group">
-                    <label for="grammar-input">
-                        Văn phạm CFG
-                    </label>
+                    <div class="label-row">
+                        <label for="grammar-input">
+                            Văn phạm CFG <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+
+                        <div class="editor-toolbar">
+                            <button
+                                type="button"
+                                class="tool-chip"
+                                data-insert=" -> "
+                                title="Chèn mũi tên ->"
+                            >
+                                + -&gt;
+                            </button>
+                            <button
+                                type="button"
+                                class="tool-chip"
+                                data-insert=" | "
+                                title="Chèn dấu phân cách |"
+                            >
+                                + |
+                            </button>
+                            <button
+                                type="button"
+                                class="tool-chip"
+                                data-insert="ε"
+                                title="Chèn ký hiệu rỗng ε"
+                            >
+                                + ε
+                            </button>
+                            <span id="line-counter" class="line-counter">1 dòng</span>
+                        </div>
+                    </div>
 
                     <p class="field-hint">
-                        Mỗi biến nằm trên một dòng. Các lựa chọn được
-                        phân tách bằng dấu “|”.
+                        Mỗi biến vế trái nằm trên một dòng. Hỗ trợ mũi tên <code>-&gt;</code> hoặc <code>→</code>, phân tách bằng <code>|</code>.
                     </p>
 
-                    <textarea
-                        id="grammar-input"
-                        name="grammar"
-                        rows="10"
-                        placeholder="S -> AB | BC&#10;A -> BA | a&#10;B -> CC | b&#10;C -> AB | a"
-                        required
-                    ></textarea>
+                    <div id="code-editor" class="code-editor">
+                        <div
+                            id="line-numbers"
+                            class="line-numbers"
+                            aria-hidden="true"
+                        >1</div>
+
+                        <textarea
+                            id="grammar-input"
+                            name="grammar"
+                            rows="10"
+                            spellcheck="false"
+                            placeholder="S -> AB | BC&#10;A -> BA | a&#10;B -> CC | b&#10;C -> AB | a"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <p id="grammar-field-error" class="inline-error" role="alert" hidden></p>
                 </div>
 
                 <div class="form-row">
@@ -91,31 +141,52 @@
                             type="text"
                             value="S"
                             maxlength="20"
-                            required
+                            placeholder="Mặc định: biến đầu tiên"
                         >
+                        <p id="start-field-error" class="inline-error" role="alert" hidden></p>
                     </div>
 
                     <div class="form-group">
                         <label for="word-input">
-                            Chuỗi cần kiểm tra
+                            Chuỗi cần kiểm tra <span class="hint-inline">(bắt buộc khi chạy CYK)</span>
                         </label>
 
                         <input
                             id="word-input"
                             name="word"
                             type="text"
-                            placeholder="Ví dụ: baaba"
-                            required
+                            placeholder="Ví dụ: baaba, id + id * id, hoặc ε"
                         >
+                        <p id="word-field-error" class="inline-error" role="alert" hidden></p>
                     </div>
                 </div>
 
                 <div class="form-actions">
                     <button
-                        class="button button-primary"
+                        id="parse-button"
+                        class="button button-secondary"
                         type="submit"
+                        data-action="parse"
                     >
-                        Phân tích văn phạm
+                        Phân tích CFG
+                    </button>
+
+                    <button
+                        id="cnf-button"
+                        class="button button-primary"
+                        type="button"
+                        data-action="cnf"
+                    >
+                        Chuyển sang CNF
+                    </button>
+
+                    <button
+                        id="cyk-button"
+                        class="button button-accent"
+                        type="button"
+                        data-action="cyk"
+                    >
+                        Chạy CYK
                     </button>
 
                     <button
@@ -127,9 +198,21 @@
                     </button>
                 </div>
             </form>
+
+            <details class="syntax-guide">
+                <summary>Hướng dẫn cú pháp CFG nhanh</summary>
+                <div class="syntax-guide-body">
+                    <ul>
+                        <li><strong>Biến (Non-terminal):</strong> Chữ in hoa, có thể kèm số, dấu gạch dưới hoặc dấu nháy (ví dụ: <code>S</code>, <code>A1</code>, <code>S'</code>, <code>T_A</code>).</li>
+                        <li><strong>Terminal:</strong> Chữ thường, chữ số, từ khóa <code>id</code>, <code>num</code> hoặc toán tử <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>(</code>, <code>)</code>.</li>
+                        <li><strong>Chuỗi rỗng:</strong> Ký hiệu <code>ε</code> phải đứng riêng một nhánh (ví dụ: <code>A -&gt; aA | ε</code>).</li>
+                        <li><strong>Chuỗi kiểm tra:</strong> Có thể viết liền (<code>baaba</code>) hoặc cách nhau bởi khoảng trắng (<code>id + id * id</code>); nhập <code>ε</code> cho chuỗi rỗng.</li>
+                    </ul>
+                </div>
+            </details>
         </section>
 
-        <section class="workspace-panel result-panel">
+        <section class="workspace-panel result-panel" aria-label="Kết quả phân tích và chuyển đổi">
             <div class="panel-heading">
                 <div>
                     <p class="step-label">Bước 2</p>
@@ -139,6 +222,7 @@
                 <span
                     id="result-status"
                     class="result-status waiting"
+                    aria-live="polite"
                 >
                     Đang chờ dữ liệu
                 </span>
@@ -152,28 +236,59 @@
                 <h3>Chưa có kết quả</h3>
 
                 <p>
-                    Nhập văn phạm và chuỗi, sau đó chọn
-                    “Phân tích văn phạm” để bắt đầu.
+                    Chọn một ví dụ mẫu hoặc nhập văn phạm CFG, sau đó bấm
+                    <strong>Phân tích CFG</strong>, <strong>Chuyển sang CNF</strong> hoặc <strong>Chạy CYK</strong>.
                 </p>
             </div>
 
+            <div id="error-panel" class="error-panel" role="alert" hidden>
+                <div class="error-panel-header">
+                    <h3 id="error-summary-title">Phát hiện lỗi cú pháp</h3>
+                    <span id="error-count-badge" class="error-count-badge">0 lỗi</span>
+                </div>
+                <p class="error-panel-hint">
+                    Dữ liệu bạn đã nhập vẫn được giữ nguyên. Nhấn vào từng dòng lỗi để nhảy trực tiếp đến vị trí cần sửa.
+                </p>
+                <ul id="error-list" class="error-list"></ul>
+            </div>
+
             <div id="result-content" class="result-content" hidden>
+                <div class="grammar-meta" id="grammar-meta">
+                    <span class="meta-pill">S = <strong id="meta-start">-</strong></span>
+                    <span class="meta-pill">|V| = <strong id="meta-vars">0</strong></span>
+                    <span class="meta-pill">|Σ| = <strong id="meta-terms">0</strong></span>
+                    <span class="meta-pill">|P| = <strong id="meta-rules">0</strong></span>
+                </div>
+
                 <article class="result-card">
-                    <h3>Văn phạm đã nhập</h3>
+                    <h3>Văn phạm đã phân tích</h3>
+                    <p id="grammar-symbols" class="symbols-summary"></p>
                     <pre id="grammar-output"></pre>
+                    <div id="grammar-analysis" class="analysis-box" hidden>
+                        <h4>Nhận xét &amp; Giải thích văn phạm</h4>
+                        <ul id="grammar-analysis-list" class="analysis-list"></ul>
+                    </div>
                 </article>
 
                 <article class="result-card">
                     <h3>Chuỗi cần kiểm tra</h3>
                     <p id="word-output"></p>
+                    <p id="word-warning" class="inline-warning" hidden></p>
                 </article>
 
-                <article class="result-card">
-                    <h3>Trạng thái</h3>
-                    <p>
-                        Parser, chuyển đổi CNF và thuật toán CYK
-                        sẽ được tích hợp trong các task tiếp theo.
-                    </p>
+                <article id="cnf-card" class="result-card cnf-card" hidden>
+                    <div class="card-header-inline">
+                        <h3>Lời giải chuyển đổi sang dạng chuẩn Chomsky (CNF)</h3>
+                        <span id="cnf-valid-badge" class="cnf-badge valid">Đạt chuẩn CNF</span>
+                    </div>
+                    <div id="cnf-steps-summary" class="cnf-steps-summary"></div>
+                    <h4 class="cnf-final-heading">Văn phạm chuẩn CNF cuối cùng</h4>
+                    <pre id="cnf-output"></pre>
+                </article>
+
+                <article id="cyk-card" class="result-card" hidden>
+                    <h3>Trạng thái CYK</h3>
+                    <p id="cyk-status-message"></p>
                 </article>
             </div>
         </section>
@@ -186,7 +301,7 @@
     </footer>
 
     <script
-        src="{{ url_for('static', filename='js/app.js') }}"
+        src="{{ url_for('static', filename='js/app.js', v='2') }}"
         defer
     ></script>
 </body>
