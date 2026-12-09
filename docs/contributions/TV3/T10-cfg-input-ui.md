@@ -95,7 +95,15 @@ Chạy kiểm thử thực tế:
 ```
 
 ### Ảnh minh chứng giao diện & kiểm thử
-- Thư mục ảnh minh chứng: `docs/contributions/TV3/evidence/T10/` (bổ sung ảnh chụp giao diện desktop, báo lỗi nhiều dòng, chuyển đổi CNF và màn hình mobile sau khi chạy local `python run.py`).
+- Thư mục ảnh minh chứng: `docs/contributions/TV3/evidence/T10/`
+
+![Giao diện phân tích CFG và lời giải CNF phần 1](evidence/T10/01-ui-parse-cnf_1.png)
+
+![Giao diện lời giải chuyển đổi CNF phần 2](evidence/T10/01-ui-parse-cnf_2.png)
+
+![Giao diện báo lỗi cú pháp nhiều dòng](evidence/T10/02-ui-multiline-errors.png)
+
+![Kết quả chạy test T10 passed](evidence/T10/03-t10-tests-passed.png)
 
 ---
 
