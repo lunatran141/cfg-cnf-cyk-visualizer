@@ -61,12 +61,16 @@ Sau đó mở trình duyệt tại `http://localhost:5000` và thực hiện l�
    - Kết quả: Hiển thị tóm tắt 5 bước chuyển đổi (T04 $\to$ T08), huy hiệu **Đạt chuẩn CNF** từ `validateCNF` (T09) và văn phạm CNF cuối cùng.
 3. **Kịch bản 3 — Lỗi nhiều dòng & Giữ lại input để sửa:**
    - Chọn *Ví dụ 4: Mẫu nhiều lỗi cú pháp* $\to$ bấm **Nạp ví dụ** $\to$ bấm **Phân tích CFG**.
-   - Kết quả: Các dòng `2, 3, 4, 5` trên thanh số dòng được tô đỏ, bảng lỗi bên phải liệt kê chi tiết từng dòng + cột + gợi ý sửa. Click vào lỗi dòng 3 $\to$ con trỏ nhảy thẳng về dòng 3 để sửa trực tiếp mà không mất dữ liệu.
-4. **Kịch bản 4 — Validate thiếu dữ liệu & Chạy CYK:**
+   - Kết quả: Các dòng 1–5 được đánh dấu do có lỗi cú pháp hoặc tham chiếu biến chưa khai báo (`A`, `B` ở dòng 1), trong đó các lỗi cú pháp chính nằm ở dòng 2–5. Bảng lỗi bên phải liệt kê chi tiết từng dòng + cột + gợi ý sửa. Click chuột hoặc nhấn **Enter/Space** vào từng lỗi $\to$ con trỏ nhảy thẳng về đúng dòng cần sửa mà không mất dữ liệu.
+4. **Kịch bản 4 — Validate thiếu dữ liệu & Chuẩn bị CYK:**
    - Xóa chuỗi ở ô *Chuỗi cần kiểm tra* rồi bấm **Chạy CYK** $\to$ hiển thị lỗi bắt buộc ngay dưới ô chuỗi.
-   - Nhập lại chuỗi hoặc `ε`, bấm **Chạy CYK** $\to$ chuẩn hóa CNF thành công và hiển thị trạng thái sẵn sàng cho CYK.
-5. **Kịch bản 5 — Kiểm tra màn hình nhỏ (Responsive):**
-   - Mở DevTools (F12) chuyển về viewport `390x844` (Mobile) $\to$ bố cục tự xếp thành 1 cột, các nút thao tác dãn đủ chiều rộng, không bị tràn ngang.
+   - Nhập chuỗi chứa ký hiệu ngoài $\Sigma$ $\to$ hiển thị cảnh báo `"Chuỗi chứa ký hiệu ngoài Σ"`.
+   - Nhập chuỗi hợp lệ hoặc `ε`, bấm **Chạy CYK** $\to$ chuẩn hóa CNF thành công và hiển thị rõ trạng thái *"CYK chưa tích hợp (đã chuẩn bị CNF)"* (**Lưu ý phạm vi:** T10 chỉ chuẩn bị dữ liệu đầu vào, CNF và token cho CYK; kết quả Accepted/Rejected và bảng DP thuộc T14 trở đi).
+5. **Kịch bản 5 — Xóa kết quả cũ khi sửa input & Kiểm tra màn hình nhỏ (Responsive):**
+   - Sửa bất kỳ ký tự nào trong văn phạm, ký hiệu bắt đầu hoặc chuỗi (hoặc nạp ví dụ khác) $\to$ kết quả cũ tự động ẩn đi và trạng thái chuyển sang `"Dữ liệu đã thay đổi — vui lòng chạy lại"`.
+   - Mở DevTools (F12) chuyển về viewport `390x844` (Mobile) $\to$ bố cục tự xếp thành 1 cột, các nút thao tác dãn đủ chiều rộng, không xuất hiện thanh cuộn ngang toàn trang.
+
+> **Lưu ý về phương pháp kiểm thử UI:** Các hành vi tương tác trình duyệt (click/Enter nhảy dòng lỗi, disable nút khi đang gọi API, xóa kết quả cũ khi sửa input, bố cục responsive `390×844`) được xác nhận qua **kiểm thử thủ công trên trình duyệt** kết hợp ảnh minh chứng trong thư mục `evidence/T10/`; các luồng HTML và API backend được kiểm thử tự động bằng Pytest.
 
 ---
 
@@ -84,14 +88,19 @@ Sau đó mở trình duyệt tại `http://localhost:5000` và thực hiện l�
 | 8 | `test_api_cnf_rejects_invalid_grammar` | `POST /api/cnf` báo lỗi đúng dòng khi CFG sai cú pháp | PASSED |
 | 9 | `test_api_cyk_requires_word` | `POST /api/cyk` bắt buộc nhập chuỗi (hoặc `ε`) | PASSED |
 | 10 | `test_api_cyk_accepts_valid_word_and_epsilon` | Hỗ trợ chuỗi `ε`, chuỗi thường và thao tác lặp | PASSED |
+| 11 | `test_api_parse_invalid_start_symbol` | Báo lỗi 400 khi `start_symbol` không tồn tại | PASSED |
+| 12 | `test_api_parse_non_json_payload` | Trả 400 JSON (`INVALID_JSON`) khi payload không phải JSON | PASSED |
+| 13 | `test_api_rejects_oversized_payload` | Trả 413 JSON (`PAYLOAD_TOO_LARGE`) khi input quá giới hạn | PASSED |
+| 14 | `test_api_cyk_unknown_terminal_warns` | `/api/cyk` gặp terminal lạ trả `ready_for_cyk=False` kèm cảnh báo | PASSED |
+| 15 | `test_api_internal_error_returns_json` | Ngoại lệ nội bộ luôn trả 500 JSON (`INTERNAL_ERROR`), không trả HTML | PASSED |
 
 Chạy kiểm thử thực tế:
 ```powershell
 .\.venv\Scripts\pytest.exe tests/test_app.py tests/test_input_ui.py -v
-# 14 passed in 0.63s
+# 19 passed
 
 .\.venv\Scripts\pytest.exe -q
-# 452 passed in 0.90s
+# 457 passed
 ```
 
 ### Ảnh minh chứng giao diện & kiểm thử
