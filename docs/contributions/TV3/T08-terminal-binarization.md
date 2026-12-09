@@ -124,7 +124,21 @@ Bộ kiểm thử được đặt tại [`tests/test_cnf_binarize.py`](../../../
 ============================= 21 passed in 1.15s ==============================
 ```
 
-Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **353 passed**.
+Toàn bộ test suite dự án (`.\.venv\Scripts\pytest.exe -q`): **442 passed** (đã đồng bộ sau PR #15 bỏ key rỗng `productions={}` và PR #16 hoàn thiện T09 `validateCNF`).
+
+### Minh chứng & Pull Request
+
+- **PR #12 (`feature/T08-terminal-binarization` $\to$ `develop`):** Đã merge tại commit `c3a7853`.
+- **PR #13 (`fix/T06-T08-sync` $\to$ `develop`):** Đã merge tại commit `4548098`.
+- **Thư mục ảnh minh chứng:** `docs/contributions/TV3/evidence/T08/`
+
+![T08 tests 21 passed](evidence/T08/01-t08-tests-21-passed.png)
+
+![All tests 442 passed](evidence/T08/02-all-tests-442-passed.png)
+
+![PR #12 and PR #13 merged](evidence/T08/03-pr12-pr13-merged.png)
+
+![GitHub Actions passed](evidence/T08/04-github-actions-passed.png)
 
 ---
 
