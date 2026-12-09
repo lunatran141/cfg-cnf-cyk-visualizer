@@ -81,6 +81,8 @@ const metaTerms = document.querySelector("#meta-terms");
 const metaRules = document.querySelector("#meta-rules");
 const grammarSymbols = document.querySelector("#grammar-symbols");
 const grammarOutput = document.querySelector("#grammar-output");
+const grammarAnalysis = document.querySelector("#grammar-analysis");
+const grammarAnalysisList = document.querySelector("#grammar-analysis-list");
 const wordOutput = document.querySelector("#word-output");
 const wordWarning = document.querySelector("#word-warning");
 
@@ -303,12 +305,25 @@ function showSuccessResult(data, mode) {
             ? data.formatted_rules.join("\n")
             : "(Không có luật sinh)";
 
+    if (data.analysis && data.analysis.notes && data.analysis.notes.length > 0) {
+        grammarAnalysis.hidden = false;
+        grammarAnalysisList.innerHTML = "";
+        data.analysis.notes.forEach((note) => {
+            const li = document.createElement("li");
+            li.textContent = note;
+            grammarAnalysisList.appendChild(li);
+        });
+    } else {
+        grammarAnalysis.hidden = true;
+        grammarAnalysisList.innerHTML = "";
+    }
+
     if (data.word) {
         const tokensDisplay =
             data.word_tokens.length > 0
-                ? `[${data.word_tokens.join(", ")}] (n = ${data.word_tokens.length})`
-                : "ε (chuỗi rỗng, n = 0)";
-        wordOutput.textContent = `${data.word}  →  Tokens: ${tokensDisplay}`;
+                ? `[${data.word_tokens.join(", ")}] (độ dài n = ${data.word_tokens.length})`
+                : "ε (chuỗi rỗng, độ dài n = 0)";
+        wordOutput.textContent = `Chuỗi "${data.word}" được tách thành: ${tokensDisplay}`;
     } else {
         wordOutput.textContent = "(Chưa nhập chuỗi kiểm tra)";
     }
@@ -333,18 +348,56 @@ function showSuccessResult(data, mode) {
 
         cnfStepsSummary.innerHTML = "";
         (data.steps || []).forEach((step) => {
-            const row = document.createElement("div");
-            row.className = "cnf-step-row";
+            const detailsEl = document.createElement("details");
+            detailsEl.className = "cnf-step-card";
+            if (step.changed) {
+                detailsEl.open = true;
+            }
 
-            const title = document.createElement("span");
-            title.textContent = step.title;
+            const summaryEl = document.createElement("summary");
 
-            const delta = document.createElement("strong");
-            delta.textContent = `${step.rule_count_before} → ${step.rule_count_after} luật`;
+            const titleSpan = document.createElement("span");
+            titleSpan.textContent = step.title;
 
-            row.appendChild(title);
-            row.appendChild(delta);
-            cnfStepsSummary.appendChild(row);
+            const badgeSpan = document.createElement("span");
+            badgeSpan.className = step.changed
+                ? "cnf-step-badge changed"
+                : "cnf-step-badge unchanged";
+            badgeSpan.textContent = step.changed
+                ? `${step.rule_count_before} → ${step.rule_count_after} luật`
+                : `Giữ nguyên (${step.rule_count_after} luật)`;
+
+            summaryEl.appendChild(titleSpan);
+            summaryEl.appendChild(badgeSpan);
+            detailsEl.appendChild(summaryEl);
+
+            const bodyDiv = document.createElement("div");
+            bodyDiv.className = "cnf-step-body";
+
+            if (step.details && step.details.length > 0) {
+                const ul = document.createElement("ul");
+                ul.className = "cnf-step-details";
+                step.details.forEach((line) => {
+                    const li = document.createElement("li");
+                    li.textContent = line;
+                    ul.appendChild(li);
+                });
+                bodyDiv.appendChild(ul);
+            }
+
+            if (step.changed && step.formatted_rules && step.formatted_rules.length > 0) {
+                const lbl = document.createElement("p");
+                lbl.className = "cnf-step-grammar-label";
+                lbl.textContent = "Văn phạm sau bước này:";
+                bodyDiv.appendChild(lbl);
+
+                const pre = document.createElement("pre");
+                pre.textContent = step.formatted_rules.join("\n");
+                bodyDiv.appendChild(pre);
+            }
+
+            detailsEl.appendChild(bodyDiv);
+            cnfStepsSummary.appendChild(detailsEl);
         });
 
         cnfOutput.textContent =

@@ -53,6 +53,8 @@ def test_api_parse_valid_grammar(client: FlaskClient) -> None:
     assert data["production_count"] == 8
     assert data["word_tokens"] == ["b", "a", "a", "b", "a"]
     assert data["unknown_word_tokens"] == []
+    assert data["analysis"]["is_already_cnf"] is True
+    assert len(data["analysis"]["notes"]) >= 2
 
 
 def test_api_parse_multiline_errors_with_line_numbers(client: FlaskClient) -> None:
@@ -151,6 +153,19 @@ def test_api_cnf_converts_general_cfg_and_validates(client: FlaskClient) -> None
     assert data["is_cnf"] is True
     assert len(data["steps"]) == 5
     assert data["cnf_production_count"] > 0
+
+    # Không hiển thị mã task nội bộ (T04, T06, T07, T08) trên tiêu đề bước UI
+    for step in data["steps"]:
+        for code in ("T04", "T06", "T07", "T08"):
+            assert code not in step["title"]
+        assert isinstance(step["details"], list)
+        assert len(step["details"]) >= 1
+
+    # Bước 4 phải nêu rõ biến trung gian đặt cho terminal; Bước 5 nêu rõ biến nhị phân
+    step4 = next(s for s in data["steps"] if s["id"] == "replace_terminals")
+    step5 = next(s for s in data["steps"] if s["id"] == "binarize")
+    assert any("Đặt " in line for line in step4["details"])
+    assert any("biến trung gian nhị phân" in line for line in step5["details"])
 
 
 def test_api_cnf_rejects_invalid_grammar(client: FlaskClient) -> None:

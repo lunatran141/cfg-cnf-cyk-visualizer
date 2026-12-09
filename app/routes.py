@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from app.algorithms.cnf import (
     binarize,
+    is_unit_production,
     removeEpsilon,
     removeUnit,
     removeUseless,
@@ -36,6 +37,71 @@ def _format_grammar_rules(grammar: Grammar) -> list[str]:
     return lines
 
 
+def _build_parse_analysis(grammar: Grammar) -> dict[str, Any]:
+    """Phân tích đặc điểm của văn phạm CFG đã parse để giải thích dễ hiểu cho người học."""
+    val_res = validateCNF(grammar)
+    epsilon_rules: list[str] = []
+    unit_rules: list[str] = []
+    mixed_terminal_rules: list[str] = []
+    long_rules: list[str] = []
+
+    for lhs in sorted(grammar.productions.keys()):
+        for rhs in sorted(grammar.get_productions(lhs)):
+            rhs_text = "ε" if rhs == EPSILON else " ".join(rhs)
+            rule_text = f"{lhs} → {rhs_text}"
+            if rhs == EPSILON:
+                epsilon_rules.append(rule_text)
+            elif is_unit_production(rhs, grammar.variables):
+                unit_rules.append(rule_text)
+            if len(rhs) >= 2 and any(sym in grammar.terminals for sym in rhs):
+                mixed_terminal_rules.append(rule_text)
+            if len(rhs) > 2:
+                long_rules.append(rule_text)
+
+    notes: list[str] = [
+        (
+            f"Văn phạm G = (V, Σ, P, S) gồm {len(grammar.variables)} biến, "
+            f"{len(grammar.terminals)} ký hiệu kết thúc và {grammar.production_count()} luật sinh, "
+            f"bắt đầu từ ký hiệu '{grammar.start_symbol}'."
+        )
+    ]
+
+    if val_res.is_cnf:
+        notes.append(
+            "Nhận xét: Văn phạm này ĐÃ ĐẠT dạng chuẩn Chomsky (CNF) — có thể chạy trực tiếp thuật toán CYK."
+        )
+    else:
+        issues: list[str] = []
+        if epsilon_rules:
+            issues.append(f"{len(epsilon_rules)} luật rỗng ε ({', '.join(epsilon_rules)})")
+        if unit_rules:
+            issues.append(f"{len(unit_rules)} luật đơn vị ({', '.join(unit_rules)})")
+        if mixed_terminal_rules:
+            issues.append(f"{len(mixed_terminal_rules)} luật dài chứa terminal ({', '.join(mixed_terminal_rules)})")
+        if long_rules:
+            issues.append(f"{len(long_rules)} luật dài hơn 2 ký hiệu ({', '.join(long_rules)})")
+        if issues:
+            notes.append(
+                "Nhận xét: Văn phạm CHƯA đạt chuẩn CNF vì còn: " + "; ".join(issues) + "."
+            )
+            notes.append(
+                "Đề xuất: Nhấn 'Chuyển sang CNF' để xem lời giải chi tiết từng bước giản lược và chuẩn hóa."
+            )
+        else:
+            notes.append(
+                "Nhận xét: Văn phạm chưa đạt chuẩn CNF hoàn toàn — nhấn 'Chuyển sang CNF' để chuẩn hóa."
+            )
+
+    return {
+        "is_already_cnf": val_res.is_cnf,
+        "epsilon_rules": epsilon_rules,
+        "unit_rules": unit_rules,
+        "mixed_terminal_rules": mixed_terminal_rules,
+        "long_rules": long_rules,
+        "notes": notes,
+    }
+
+
 def _extract_payload() -> tuple[str, str | None, str]:
     """Đọc và chuẩn hóa payload JSON từ request."""
     data: dict[str, Any] = request.get_json(silent=True) or {}
@@ -56,13 +122,138 @@ def _extract_payload() -> tuple[str, str | None, str]:
 
 
 def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
-    """Chạy toàn bộ pipeline chuẩn hóa CFG -> CNF và kiểm chứng bằng validateCNF."""
+    """Chạy toàn bộ pipeline chuẩn hóa CFG -> CNF và tạo giải thích tự luận chi tiết."""
     eps_res = removeEpsilon(grammar)
     unit_res = removeUnit(eps_res.grammar)
     useless_res = removeUseless(unit_res.grammar)
     term_res = replaceTerminals(useless_res.grammar)
     bin_res = binarize(term_res.grammar)
     val_res = validateCNF(bin_res.grammar)
+
+    # --- Chi tiết Bước 1: Loại bỏ ε-production ---
+    eps_details: list[str] = []
+    if eps_res.log.nullable_variables:
+        eps_details.append(
+            "Tập biến sinh được chuỗi rỗng (Nullable): {"
+            + ", ".join(eps_res.log.nullable_variables)
+            + "}."
+        )
+    else:
+        eps_details.append("Không có biến nullable nào trong văn phạm.")
+
+    if eps_res.log.fresh_start_created:
+        eps_details.append(
+            f"Tạo ký hiệu bắt đầu mới: {eps_res.log.new_start_symbol} → {eps_res.log.old_start_symbol}"
+            + (f" ({eps_res.log.fresh_start_reason})." if eps_res.log.fresh_start_reason else ".")
+        )
+    if eps_res.log.preserves_epsilon:
+        eps_details.append(
+            f"Vì ε ∈ L(G), giữ lại luật {eps_res.log.new_start_symbol} → ε ở ký hiệu bắt đầu mới."
+        )
+
+    eps_removed = [c.to_dict()["rule"].replace("->", "→") for c in eps_res.log.removed_rules]
+    eps_added = [c.to_dict()["rule"].replace("->", "→") for c in eps_res.log.added_rules]
+    if eps_removed:
+        eps_details.append("Xóa luật rỗng: " + ", ".join(eps_removed) + ".")
+    if eps_added:
+        eps_details.append("Sinh thêm các luật thay thế: " + ", ".join(eps_added) + ".")
+    if not eps_removed and not eps_added and not eps_res.log.fresh_start_created:
+        eps_details.append("Văn phạm không có luật ε cần loại bỏ, giữ nguyên.")
+
+    # --- Chi tiết Bước 2: Loại bỏ luật sinh đơn vị ---
+    unit_details: list[str] = []
+    if unit_res.log.original_unit_rules:
+        orig_units = [f"{r['lhs']} → {r['rhs']}" for r in unit_res.log.original_unit_rules]
+        unit_details.append("Phát hiện các luật đơn vị: " + ", ".join(orig_units) + ".")
+
+        non_trivial_closures = [
+            f"UNIT({var}) = {{{', '.join(members)}}}"
+            for var, members in unit_res.log.unit_closures.items()
+            if len(members) > 1
+        ]
+        if non_trivial_closures:
+            unit_details.append("Tính bao đóng đơn vị: " + "; ".join(non_trivial_closures) + ".")
+
+        if unit_res.log.cycles:
+            cycles_text = [" → ".join(c) for c in unit_res.log.cycles]
+            unit_details.append("Phát hiện và xử lý chu trình đơn vị: " + "; ".join(cycles_text) + ".")
+
+        added_unit_list: list[str] = []
+        for lhs, rhs_list in sorted(unit_res.log.added_productions.items()):
+            for rhs in rhs_list:
+                rhs_str = " ".join(rhs) if rhs else "ε"
+                added_unit_list.append(f"{lhs} → {rhs_str}")
+        if added_unit_list:
+            unit_details.append("Thêm các luật không đơn vị kế thừa: " + ", ".join(added_unit_list) + ".")
+        unit_details.append("Xóa bỏ hoàn toàn các luật đơn vị ban đầu.")
+    else:
+        unit_details.append("Không có luật đơn vị A → B nào cần loại bỏ, giữ nguyên.")
+
+    # --- Chi tiết Bước 3: Loại bỏ ký hiệu vô ích ---
+    useless_details: list[str] = []
+    useless_details.append(
+        "Pha 1 (Biến sinh được chuỗi kết thúc - Generating): {"
+        + ", ".join(useless_res.log.generating_variables)
+        + "}."
+    )
+    if useless_res.log.non_generating_variables:
+        useless_details.append(
+            "Loại bỏ biến không sinh được: {"
+            + ", ".join(useless_res.log.non_generating_variables)
+            + "}."
+        )
+    useless_details.append(
+        "Pha 2 (Biến đạt được từ ký hiệu bắt đầu - Reachable): {"
+        + ", ".join(useless_res.log.reachable_variables)
+        + "}."
+    )
+    if useless_res.log.unreachable_variables or useless_res.log.unreachable_terminals:
+        removed_syms = (
+            useless_res.log.unreachable_variables + useless_res.log.unreachable_terminals
+        )
+        useless_details.append("Loại bỏ ký hiệu không đạt được: {" + ", ".join(removed_syms) + "}.")
+    useless_removed = [c.to_dict()["rule"].replace("->", "→") for c in useless_res.log.removed_rules]
+    if useless_removed:
+        useless_details.append("Các luật bị xóa: " + ", ".join(useless_removed) + ".")
+    else:
+        useless_details.append("Tất cả biến và ký hiệu kết thúc đều có ích, không có luật nào bị xóa.")
+
+    # --- Chi tiết Bước 4: Thay thế Terminal trong luật dài ---
+    term_details: list[str] = []
+    if term_res.terminal_map:
+        mappings = [
+            f"Đặt {var} → {term} (thay cho terminal '{term}')"
+            for term, var in sorted(term_res.terminal_map.items())
+        ]
+        term_details.append("Đặt biến trung gian cho các terminal trong luật dài:")
+        for m in mappings:
+            term_details.append(f"• {m}")
+
+        replacements = [
+            s.replace("->", "→").replace("==>", "⇒")
+            for s in term_res.log.steps
+            if s.startswith("Thay thế:")
+        ]
+        if replacements:
+            term_details.append("Biến đổi các luật sinh chứa terminal:")
+            for r in replacements:
+                term_details.append(f"• {r}")
+    else:
+        term_details.append("Không có luật dài (≥ 2 ký hiệu) nào chứa terminal cần thay thế.")
+
+    # --- Chi tiết Bước 5: Nhị phân hóa (Binarization) ---
+    bin_details: list[str] = []
+    if bin_res.log.new_variables:
+        bin_details.append(
+            "Đặt thêm các biến trung gian nhị phân: {"
+            + ", ".join(bin_res.log.new_variables)
+            + "}."
+        )
+        for s in bin_res.log.steps:
+            if s.startswith("Nhị phân hóa:"):
+                bin_details.append("• " + s.replace("->", "→").replace("==>", "⇒"))
+    else:
+        bin_details.append("Mọi luật sinh đều đã có độ dài ≤ 2 ký hiệu, không cần nhị phân hóa thêm.")
 
     return {
         "cnf_grammar": bin_res.grammar.to_dict(),
@@ -73,41 +264,55 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
         "steps": [
             {
                 "id": "remove_epsilon",
-                "title": "Bước 1: Loại bỏ ε-production (T04)",
+                "title": "Bước 1: Loại bỏ luật sinh rỗng (ε-production)",
                 "rule_count_before": eps_res.log.rule_count_before,
                 "rule_count_after": eps_res.log.rule_count_after,
+                "changed": bool(eps_removed or eps_added or eps_res.log.fresh_start_created),
+                "details": eps_details,
                 "formatted_rules": _format_grammar_rules(eps_res.grammar),
                 "log": eps_res.log.to_dict(),
             },
             {
                 "id": "remove_unit",
-                "title": "Bước 2: Loại bỏ luật đơn vị (T06)",
+                "title": "Bước 2: Loại bỏ luật sinh đơn vị (Unit production)",
                 "rule_count_before": unit_res.log.initial_production_count,
                 "rule_count_after": unit_res.log.final_production_count,
+                "changed": bool(unit_res.log.original_unit_rules),
+                "details": unit_details,
                 "formatted_rules": _format_grammar_rules(unit_res.grammar),
                 "log": unit_res.log.to_dict(),
             },
             {
                 "id": "remove_useless",
-                "title": "Bước 3: Loại bỏ ký hiệu vô ích (T07)",
+                "title": "Bước 3: Loại bỏ ký hiệu vô ích (Useless symbols)",
                 "rule_count_before": useless_res.log.rule_count_before,
                 "rule_count_after": useless_res.log.rule_count_after,
+                "changed": bool(
+                    useless_res.log.removed_rules
+                    or useless_res.log.removed_variables
+                    or useless_res.log.removed_terminals
+                ),
+                "details": useless_details,
                 "formatted_rules": _format_grammar_rules(useless_res.grammar),
                 "log": useless_res.log.to_dict(),
             },
             {
                 "id": "replace_terminals",
-                "title": "Bước 4: Thay terminal trong luật dài (T08)",
+                "title": "Bước 4: Đặt biến trung gian thay Terminal trong luật dài",
                 "rule_count_before": term_res.log.rule_count_before,
                 "rule_count_after": term_res.log.rule_count_after,
+                "changed": bool(term_res.terminal_map),
+                "details": term_details,
                 "formatted_rules": _format_grammar_rules(term_res.grammar),
                 "log": term_res.log.to_dict(),
             },
             {
                 "id": "binarize",
-                "title": "Bước 5: Nhị phân hóa luật dài (T08)",
+                "title": "Bước 5: Nhị phân hóa luật dài hơn 2 ký hiệu (Binarization)",
                 "rule_count_before": bin_res.log.rule_count_before,
                 "rule_count_after": bin_res.log.rule_count_after,
+                "changed": bool(bin_res.log.new_variables),
+                "details": bin_details,
                 "formatted_rules": _format_grammar_rules(bin_res.grammar),
                 "log": bin_res.log.to_dict(),
             },
@@ -137,7 +342,7 @@ def health():
 
 @main_bp.post("/api/parse")
 def api_parse():
-    """Phân tích cú pháp văn phạm CFG và trả về lỗi chi tiết theo từng dòng."""
+    """Phân tích cú pháp văn phạm CFG và trả về giải thích hoặc lỗi chi tiết theo từng dòng."""
     grammar_text, start_symbol, word_raw = _extract_payload()
 
     parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
@@ -165,6 +370,7 @@ def api_parse():
             "grammar": parsed.grammar.to_dict(),
             "production_count": parsed.grammar.production_count(),
             "formatted_rules": _format_grammar_rules(parsed.grammar),
+            "analysis": _build_parse_analysis(parsed.grammar),
             "word": word_raw.strip(),
             "word_tokens": word_tokens,
             "unknown_word_tokens": unknown_tokens,
@@ -203,6 +409,7 @@ def api_cnf():
             "grammar": parsed.grammar.to_dict(),
             "production_count": parsed.grammar.production_count(),
             "formatted_rules": _format_grammar_rules(parsed.grammar),
+            "analysis": _build_parse_analysis(parsed.grammar),
             "word": word_raw.strip(),
             "word_tokens": word_tokens,
             "unknown_word_tokens": unknown_tokens,
@@ -263,13 +470,14 @@ def api_cyk():
             "grammar": parsed.grammar.to_dict(),
             "production_count": parsed.grammar.production_count(),
             "formatted_rules": _format_grammar_rules(parsed.grammar),
+            "analysis": _build_parse_analysis(parsed.grammar),
             "word": word_raw.strip(),
             "word_tokens": word_tokens,
             "unknown_word_tokens": unknown_tokens,
             "cyk_implemented": False,
             "cyk_message": (
-                "Văn phạm đã được parse và chuẩn hóa sang CNF hợp lệ. "
-                "Bảng quy hoạch động CYK và Parse Tree sẽ được tích hợp ở các task tiếp theo."
+                "Văn phạm đã được phân tích và chuẩn hóa sang dạng chuẩn Chomsky (CNF) hợp lệ. "
+                "Bảng quy hoạch động CYK và Parse Tree sẽ được tích hợp ở giai đoạn tiếp theo."
             ),
             **cnf_data,
         }

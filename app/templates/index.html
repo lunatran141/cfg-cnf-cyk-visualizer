@@ -37,7 +37,7 @@
             </div>
 
             <span class="status-badge">
-                Input Panel · T10
+                CFG → CNF → CYK
             </span>
         </div>
     </header>
@@ -261,9 +261,13 @@
                 </div>
 
                 <article class="result-card">
-                    <h3>Văn phạm đã parse</h3>
+                    <h3>Văn phạm đã phân tích</h3>
                     <p id="grammar-symbols" class="symbols-summary"></p>
                     <pre id="grammar-output"></pre>
+                    <div id="grammar-analysis" class="analysis-box" hidden>
+                        <h4>Nhận xét &amp; Giải thích văn phạm</h4>
+                        <ul id="grammar-analysis-list" class="analysis-list"></ul>
+                    </div>
                 </article>
 
                 <article class="result-card">
@@ -274,10 +278,11 @@
 
                 <article id="cnf-card" class="result-card cnf-card" hidden>
                     <div class="card-header-inline">
-                        <h3>Kết quả chuyển đổi CNF</h3>
+                        <h3>Lời giải chuyển đổi sang dạng chuẩn Chomsky (CNF)</h3>
                         <span id="cnf-valid-badge" class="cnf-badge valid">Đạt chuẩn CNF</span>
                     </div>
                     <div id="cnf-steps-summary" class="cnf-steps-summary"></div>
+                    <h4 class="cnf-final-heading">Văn phạm chuẩn CNF cuối cùng</h4>
                     <pre id="cnf-output"></pre>
                 </article>
 
