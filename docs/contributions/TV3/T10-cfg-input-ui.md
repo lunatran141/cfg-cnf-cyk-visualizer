@@ -114,6 +114,12 @@ Chạy kiểm thử thực tế:
 
 ![Kết quả chạy test T10 passed](evidence/T10/03-t10-tests-passed.png)
 
+![Giao diện responsive trên màn hình mobile 390x844](evidence/T10/04-ui-mobile-390x844.png)
+
+![PR #18 đã merge vào develop](evidence/T10/05-pr18-merged.png)
+
+![GitHub Actions CI xanh](evidence/T10/06-github-actions-passed.png)
+
 ---
 
 ## 6. Chuẩn bị bảo vệ (Oral Defense Q&A)
