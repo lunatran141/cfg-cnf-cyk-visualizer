@@ -305,17 +305,19 @@ function showSuccessResult(data, mode) {
             ? data.formatted_rules.join("\n")
             : "(Không có luật sinh)";
 
-    if (data.analysis && data.analysis.notes && data.analysis.notes.length > 0) {
-        grammarAnalysis.hidden = false;
-        grammarAnalysisList.innerHTML = "";
-        data.analysis.notes.forEach((note) => {
-            const li = document.createElement("li");
-            li.textContent = note;
-            grammarAnalysisList.appendChild(li);
-        });
-    } else {
-        grammarAnalysis.hidden = true;
-        grammarAnalysisList.innerHTML = "";
+    if (grammarAnalysis && grammarAnalysisList) {
+        if (data.analysis && data.analysis.notes && data.analysis.notes.length > 0) {
+            grammarAnalysis.hidden = false;
+            grammarAnalysisList.innerHTML = "";
+            data.analysis.notes.forEach((note) => {
+                const li = document.createElement("li");
+                li.textContent = note;
+                grammarAnalysisList.appendChild(li);
+            });
+        } else {
+            grammarAnalysis.hidden = true;
+            grammarAnalysisList.innerHTML = "";
+        }
     }
 
     if (data.word) {
@@ -476,8 +478,9 @@ async function submitAction(mode) {
 
     setBusyState(true, loadingTextMap[mode]);
 
+    let response;
     try {
-        const response = await fetch(endpointMap[mode], {
+        response = await fetch(endpointMap[mode], {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -486,25 +489,8 @@ async function submitAction(mode) {
                 word: wordInput.value,
             }),
         });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            showErrors(
-                data.errors || [
-                    {
-                        line: 0,
-                        column: 0,
-                        code: "REQUEST_ERROR",
-                        message: "Không thể xử lý văn phạm.",
-                    },
-                ],
-            );
-            return;
-        }
-
-        showSuccessResult(data, mode);
-    } catch (_error) {
+    } catch (_networkError) {
+        setBusyState(false);
         showErrors(
             [
                 {
@@ -517,9 +503,46 @@ async function submitAction(mode) {
             ],
             "Lỗi kết nối",
         );
-    } finally {
-        setBusyState(false);
+        return;
     }
+
+    let data;
+    try {
+        data = await response.json();
+    } catch (_parseError) {
+        setBusyState(false);
+        showErrors(
+            [
+                {
+                    line: 0,
+                    column: 0,
+                    code: "SERVER_ERROR",
+                    message: `Máy chủ trả về phản hồi không hợp lệ (HTTP ${response.status}).`,
+                    suggestion: "Khởi động lại Flask server (python run.py) và tải lại trang bằng Ctrl+F5.",
+                },
+            ],
+            "Lỗi máy chủ",
+        );
+        return;
+    }
+
+    setBusyState(false);
+
+    if (!response.ok || !data.success) {
+        showErrors(
+            data.errors || [
+                {
+                    line: 0,
+                    column: 0,
+                    code: "REQUEST_ERROR",
+                    message: "Không thể xử lý văn phạm.",
+                },
+            ],
+        );
+        return;
+    }
+
+    showSuccessResult(data, mode);
 }
 
 /**
