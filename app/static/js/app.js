@@ -67,6 +67,7 @@ const grammarFieldError = document.querySelector("#grammar-field-error");
 const startFieldError = document.querySelector("#start-field-error");
 const wordFieldError = document.querySelector("#word-field-error");
 
+const resultPanel = document.querySelector(".result-panel");
 const emptyResult = document.querySelector("#empty-result");
 const errorPanel = document.querySelector("#error-panel");
 const errorSummaryTitle = document.querySelector("#error-summary-title");
@@ -130,6 +131,10 @@ function setBusyState(busy, label) {
     cykButton.disabled = busy;
     loadExampleButton.disabled = busy;
 
+    if (resultPanel) {
+        resultPanel.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+
     if (busy) {
         setStatus("loading", label || "Đang xử lý...");
     }
@@ -158,6 +163,20 @@ function clearFieldErrors() {
     codeEditor.classList.remove("has-error");
     startSymbolInput.classList.remove("has-error");
     wordInput.classList.remove("has-error");
+}
+
+/**
+ * Ẩn kết quả/lỗi cũ khi người dùng chỉnh sửa dữ liệu đầu vào hoặc nạp ví dụ mới.
+ */
+function markInputChanged() {
+    if (!resultContent.hidden || !errorPanel.hidden) {
+        resultContent.hidden = true;
+        errorPanel.hidden = true;
+        cnfCard.hidden = true;
+        cykCard.hidden = true;
+        emptyResult.hidden = false;
+        setStatus("waiting", "Dữ liệu đã thay đổi — vui lòng chạy lại");
+    }
 }
 
 /**
@@ -225,6 +244,8 @@ function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
 
         const li = document.createElement("li");
         li.className = "error-item";
+        li.tabIndex = 0;
+        li.setAttribute("role", "button");
 
         const meta = document.createElement("div");
         meta.className = "error-item-meta";
@@ -263,11 +284,19 @@ function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
             li.appendChild(sug);
         }
 
-        li.addEventListener("click", () => {
+        const activateErrorItem = () => {
             if (err.code === "EMPTY_WORD") {
                 wordInput.focus();
             } else {
                 focusGrammarLine(err.line);
+            }
+        };
+
+        li.addEventListener("click", activateErrorItem);
+        li.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                activateErrorItem();
             }
         });
 
@@ -412,8 +441,13 @@ function showSuccessResult(data, mode) {
 
     if (mode === "cyk") {
         cykCard.hidden = false;
-        cykStatusMessage.textContent = data.cyk_message || "Sẵn sàng chạy CYK.";
-        setStatus("ready", "Sẵn sàng chạy CYK");
+        cykStatusMessage.textContent =
+            data.cyk_message || "Thuật toán CYK chưa được tích hợp ở T10.";
+        if (data.unknown_word_tokens && data.unknown_word_tokens.length > 0) {
+            setStatus("error", "Chuỗi chứa ký hiệu ngoài Σ");
+        } else {
+            setStatus("ready", "CYK chưa tích hợp (đã chuẩn bị CNF)");
+        }
     } else if (mode === "cnf") {
         cykCard.hidden = true;
         setStatus("ready", "Đã chuẩn hóa CNF");
@@ -558,6 +592,7 @@ function insertAtCursor(text) {
     grammarInput.focus();
     grammarInput.setSelectionRange(nextPos, nextPos);
     updateLineNumbers();
+    markInputChanged();
 }
 
 /**
@@ -574,6 +609,7 @@ function loadSelectedExample() {
     activeErrorLines = new Set();
     clearFieldErrors();
     updateLineNumbers();
+    markInputChanged();
     grammarInput.focus();
 }
 
@@ -585,15 +621,23 @@ grammarInput.addEventListener("input", () => {
     }
     grammarFieldError.hidden = true;
     updateLineNumbers();
+    markInputChanged();
 });
 
 grammarInput.addEventListener("scroll", () => {
     lineNumbers.scrollTop = grammarInput.scrollTop;
 });
 
+startSymbolInput.addEventListener("input", () => {
+    startFieldError.hidden = true;
+    startSymbolInput.classList.remove("has-error");
+    markInputChanged();
+});
+
 wordInput.addEventListener("input", () => {
     wordFieldError.hidden = true;
     wordInput.classList.remove("has-error");
+    markInputChanged();
 });
 
 toolChips.forEach((chip) => {

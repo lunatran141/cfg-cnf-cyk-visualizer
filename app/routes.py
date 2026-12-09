@@ -20,6 +20,56 @@ from app.services.tokenizer import tokenize_word
 # Blueprint giúp tách route khỏi phần khởi tạo ứng dụng.
 main_bp = Blueprint("main", __name__)
 
+MAX_GRAMMAR_LENGTH = 100_000
+MAX_WORD_LENGTH = 10_000
+
+
+def _json_error(
+    status_code: int,
+    code: str,
+    message: str,
+    suggestion: str = "",
+):
+    """Trả về phản hồi lỗi JSON thống nhất cho mọi API endpoint."""
+    return (
+        jsonify(
+            {
+                "success": False,
+                "errors": [
+                    {
+                        "line": 0,
+                        "column": 0,
+                        "code": code,
+                        "content": "",
+                        "message": message,
+                        "suggestion": suggestion,
+                    }
+                ],
+                "grammar": None,
+            }
+        ),
+        status_code,
+    )
+
+
+def _check_payload_limits(grammar_text: str, word_raw: str):
+    """Kiểm tra giới hạn kích thước đầu vào để tránh request quá lớn."""
+    if len(grammar_text) > MAX_GRAMMAR_LENGTH:
+        return _json_error(
+            413,
+            "PAYLOAD_TOO_LARGE",
+            f"Văn phạm CFG vượt quá giới hạn cho phép ({MAX_GRAMMAR_LENGTH:,} ký tự).",
+            "Rút gọn văn phạm trước khi gửi lại.",
+        )
+    if len(word_raw) > MAX_WORD_LENGTH:
+        return _json_error(
+            413,
+            "PAYLOAD_TOO_LARGE",
+            f"Chuỗi kiểm tra vượt quá giới hạn cho phép ({MAX_WORD_LENGTH:,} ký tự).",
+            "Rút gọn chuỗi kiểm tra trước khi gửi lại.",
+        )
+    return None
+
 
 def _format_grammar_rules(grammar: Grammar) -> list[str]:
     """Định dạng danh sách luật sinh của Grammar để hiển thị trên giao diện."""
@@ -343,142 +393,210 @@ def health():
 @main_bp.post("/api/parse")
 def api_parse():
     """Phân tích cú pháp văn phạm CFG và trả về giải thích hoặc lỗi chi tiết theo từng dòng."""
-    grammar_text, start_symbol, word_raw = _extract_payload()
+    try:
+        if not request.is_json:
+            return _json_error(
+                400,
+                "INVALID_JSON",
+                "Yêu cầu phải có định dạng JSON (Content-Type: application/json).",
+                "Gửi payload JSON hợp lệ chứa trường 'grammar'.",
+            )
 
-    parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
-    if not parsed.success or parsed.grammar is None:
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "errors": [err.to_dict() for err in parsed.errors],
-                    "grammar": None,
-                }
-            ),
-            400,
+        grammar_text, start_symbol, word_raw = _extract_payload()
+        limit_error = _check_payload_limits(grammar_text, word_raw)
+        if limit_error is not None:
+            return limit_error
+
+        parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
+        if not parsed.success or parsed.grammar is None:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "errors": [err.to_dict() for err in parsed.errors],
+                        "grammar": None,
+                    }
+                ),
+                400,
+            )
+
+        word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
+        unknown_tokens = [
+            tok for tok in word_tokens if tok not in parsed.grammar.terminals
+        ]
+
+        return jsonify(
+            {
+                "success": True,
+                "errors": [],
+                "grammar": parsed.grammar.to_dict(),
+                "production_count": parsed.grammar.production_count(),
+                "formatted_rules": _format_grammar_rules(parsed.grammar),
+                "analysis": _build_parse_analysis(parsed.grammar),
+                "word": word_raw.strip(),
+                "word_tokens": word_tokens,
+                "unknown_word_tokens": unknown_tokens,
+            }
         )
-
-    word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
-    unknown_tokens = [
-        tok for tok in word_tokens if tok not in parsed.grammar.terminals
-    ]
-
-    return jsonify(
-        {
-            "success": True,
-            "errors": [],
-            "grammar": parsed.grammar.to_dict(),
-            "production_count": parsed.grammar.production_count(),
-            "formatted_rules": _format_grammar_rules(parsed.grammar),
-            "analysis": _build_parse_analysis(parsed.grammar),
-            "word": word_raw.strip(),
-            "word_tokens": word_tokens,
-            "unknown_word_tokens": unknown_tokens,
-        }
-    )
+    except Exception:
+        return _json_error(
+            500,
+            "INTERNAL_ERROR",
+            "Đã xảy ra lỗi nội bộ khi phân tích văn phạm.",
+            "Kiểm tra lại dữ liệu đầu vào hoặc thử lại sau.",
+        )
 
 
 @main_bp.post("/api/cnf")
 def api_cnf():
     """Phân tích CFG và chuyển đổi hoàn chỉnh sang dạng chuẩn Chomsky (CNF)."""
-    grammar_text, start_symbol, word_raw = _extract_payload()
+    try:
+        if not request.is_json:
+            return _json_error(
+                400,
+                "INVALID_JSON",
+                "Yêu cầu phải có định dạng JSON (Content-Type: application/json).",
+                "Gửi payload JSON hợp lệ chứa trường 'grammar'.",
+            )
 
-    parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
-    if not parsed.success or parsed.grammar is None:
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "errors": [err.to_dict() for err in parsed.errors],
-                    "grammar": None,
-                }
-            ),
-            400,
+        grammar_text, start_symbol, word_raw = _extract_payload()
+        limit_error = _check_payload_limits(grammar_text, word_raw)
+        if limit_error is not None:
+            return limit_error
+
+        parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
+        if not parsed.success or parsed.grammar is None:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "errors": [err.to_dict() for err in parsed.errors],
+                        "grammar": None,
+                    }
+                ),
+                400,
+            )
+
+        word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
+        unknown_tokens = [
+            tok for tok in word_tokens if tok not in parsed.grammar.terminals
+        ]
+        cnf_data = _run_cnf_pipeline(parsed.grammar)
+
+        return jsonify(
+            {
+                "success": True,
+                "errors": [],
+                "grammar": parsed.grammar.to_dict(),
+                "production_count": parsed.grammar.production_count(),
+                "formatted_rules": _format_grammar_rules(parsed.grammar),
+                "analysis": _build_parse_analysis(parsed.grammar),
+                "word": word_raw.strip(),
+                "word_tokens": word_tokens,
+                "unknown_word_tokens": unknown_tokens,
+                **cnf_data,
+            }
         )
-
-    word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
-    unknown_tokens = [
-        tok for tok in word_tokens if tok not in parsed.grammar.terminals
-    ]
-    cnf_data = _run_cnf_pipeline(parsed.grammar)
-
-    return jsonify(
-        {
-            "success": True,
-            "errors": [],
-            "grammar": parsed.grammar.to_dict(),
-            "production_count": parsed.grammar.production_count(),
-            "formatted_rules": _format_grammar_rules(parsed.grammar),
-            "analysis": _build_parse_analysis(parsed.grammar),
-            "word": word_raw.strip(),
-            "word_tokens": word_tokens,
-            "unknown_word_tokens": unknown_tokens,
-            **cnf_data,
-        }
-    )
+    except Exception:
+        return _json_error(
+            500,
+            "INTERNAL_ERROR",
+            "Đã xảy ra lỗi nội bộ khi chuyển đổi sang CNF.",
+            "Kiểm tra lại dữ liệu đầu vào hoặc thử lại sau.",
+        )
 
 
 @main_bp.post("/api/cyk")
 def api_cyk():
     """Kiểm tra đầu vào, chuẩn hóa CNF và chuẩn bị dữ liệu cho thuật toán CYK."""
-    grammar_text, start_symbol, word_raw = _extract_payload()
+    try:
+        if not request.is_json:
+            return _json_error(
+                400,
+                "INVALID_JSON",
+                "Yêu cầu phải có định dạng JSON (Content-Type: application/json).",
+                "Gửi payload JSON hợp lệ chứa trường 'grammar' và 'word'.",
+            )
 
-    parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
-    if not parsed.success or parsed.grammar is None:
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "errors": [err.to_dict() for err in parsed.errors],
-                    "grammar": None,
-                }
-            ),
-            400,
+        grammar_text, start_symbol, word_raw = _extract_payload()
+        limit_error = _check_payload_limits(grammar_text, word_raw)
+        if limit_error is not None:
+            return limit_error
+
+        parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
+        if not parsed.success or parsed.grammar is None:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "errors": [err.to_dict() for err in parsed.errors],
+                        "grammar": None,
+                    }
+                ),
+                400,
+            )
+
+        if not word_raw.strip():
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "errors": [
+                            {
+                                "line": 0,
+                                "column": 0,
+                                "code": "EMPTY_WORD",
+                                "content": "",
+                                "message": "Vui lòng nhập chuỗi cần kiểm tra (hoặc nhập ε cho chuỗi rỗng).",
+                                "suggestion": "Nhập chuỗi terminal thuộc Σ, ví dụ: baaba hoặc ε.",
+                            }
+                        ],
+                        "grammar": parsed.grammar.to_dict(),
+                    }
+                ),
+                400,
+            )
+
+        word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
+        unknown_tokens = [
+            tok for tok in word_tokens if tok not in parsed.grammar.terminals
+        ]
+        cnf_data = _run_cnf_pipeline(parsed.grammar)
+
+        ready_for_cyk = len(unknown_tokens) == 0 and cnf_data["is_cnf"]
+        if unknown_tokens:
+            cyk_message = (
+                "Cảnh báo: Chuỗi chứa ký hiệu chưa thuộc tập kết thúc Σ "
+                f"({', '.join(unknown_tokens)}), nên không thể sinh bởi văn phạm. "
+                "Thuật toán CYK (Accepted/Rejected) chưa được tích hợp ở T10 và sẽ bổ sung ở T14."
+            )
+        else:
+            cyk_message = (
+                "Thuật toán CYK (Accepted/Rejected) chưa được tích hợp ở T10. "
+                "Văn phạm đã được phân tích, chuẩn hóa sang CNF và tách token sẵn sàng cho T14."
+            )
+
+        return jsonify(
+            {
+                "success": True,
+                "errors": [],
+                "grammar": parsed.grammar.to_dict(),
+                "production_count": parsed.grammar.production_count(),
+                "formatted_rules": _format_grammar_rules(parsed.grammar),
+                "analysis": _build_parse_analysis(parsed.grammar),
+                "word": word_raw.strip(),
+                "word_tokens": word_tokens,
+                "unknown_word_tokens": unknown_tokens,
+                "ready_for_cyk": ready_for_cyk,
+                "cyk_implemented": False,
+                "cyk_message": cyk_message,
+                **cnf_data,
+            }
         )
-
-    if not word_raw.strip():
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "errors": [
-                        {
-                            "line": 0,
-                            "column": 0,
-                            "code": "EMPTY_WORD",
-                            "content": "",
-                            "message": "Vui lòng nhập chuỗi cần kiểm tra (hoặc nhập ε cho chuỗi rỗng).",
-                            "suggestion": "Nhập chuỗi terminal thuộc Σ, ví dụ: baaba hoặc ε.",
-                        }
-                    ],
-                    "grammar": parsed.grammar.to_dict(),
-                }
-            ),
-            400,
+    except Exception:
+        return _json_error(
+            500,
+            "INTERNAL_ERROR",
+            "Đã xảy ra lỗi nội bộ khi chuẩn bị dữ liệu CYK.",
+            "Kiểm tra lại dữ liệu đầu vào hoặc thử lại sau.",
         )
-
-    word_tokens = tokenize_word(word_raw, terminals=parsed.grammar.terminals)
-    unknown_tokens = [
-        tok for tok in word_tokens if tok not in parsed.grammar.terminals
-    ]
-    cnf_data = _run_cnf_pipeline(parsed.grammar)
-
-    return jsonify(
-        {
-            "success": True,
-            "errors": [],
-            "grammar": parsed.grammar.to_dict(),
-            "production_count": parsed.grammar.production_count(),
-            "formatted_rules": _format_grammar_rules(parsed.grammar),
-            "analysis": _build_parse_analysis(parsed.grammar),
-            "word": word_raw.strip(),
-            "word_tokens": word_tokens,
-            "unknown_word_tokens": unknown_tokens,
-            "cyk_implemented": False,
-            "cyk_message": (
-                "Văn phạm đã được phân tích và chuẩn hóa sang dạng chuẩn Chomsky (CNF) hợp lệ. "
-                "Bảng quy hoạch động CYK và Parse Tree sẽ được tích hợp ở giai đoạn tiếp theo."
-            ),
-            **cnf_data,
-        }
-    )

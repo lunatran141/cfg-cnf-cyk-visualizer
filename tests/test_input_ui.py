@@ -215,4 +215,93 @@ def test_api_cyk_accepts_valid_word_and_epsilon(client: FlaskClient) -> None:
     assert res2.status_code == 200
     assert d2["success"] is True
     assert d2["is_cnf"] is True
+    assert d2["ready_for_cyk"] is True
     assert d2["word_tokens"] == ["a", "a", "b", "b"]
+
+
+def test_api_parse_invalid_start_symbol(client: FlaskClient) -> None:
+    """POST /api/parse báo lỗi 400 khi start_symbol không tồn tại trong văn phạm."""
+    response = client.post(
+        "/api/parse",
+        json={"grammar": "S -> a", "start_symbol": "Z", "word": "a"},
+    )
+    data = response.get_json()
+
+    assert response.status_code == 400
+    assert data["success"] is False
+    assert len(data["errors"]) >= 1
+
+
+def test_api_parse_non_json_payload(client: FlaskClient) -> None:
+    """Gửi payload không phải JSON phải trả về HTTP 400 dạng JSON (INVALID_JSON)."""
+    response = client.post(
+        "/api/parse",
+        data="S -> a",
+        content_type="text/plain",
+    )
+    data = response.get_json()
+
+    assert response.status_code == 400
+    assert data["success"] is False
+    assert data["errors"][0]["code"] == "INVALID_JSON"
+
+
+def test_api_rejects_oversized_payload(client: FlaskClient) -> None:
+    """Gửi văn phạm hoặc chuỗi vượt giới hạn kích thước trả về HTTP 413 dạng JSON."""
+    huge_grammar = "S -> a\n" * 20_000
+    res1 = client.post(
+        "/api/parse",
+        json={"grammar": huge_grammar, "start_symbol": "S", "word": "a"},
+    )
+    d1 = res1.get_json()
+    assert res1.status_code == 413
+    assert d1["success"] is False
+    assert d1["errors"][0]["code"] == "PAYLOAD_TOO_LARGE"
+
+    res2 = client.post(
+        "/api/cyk",
+        json={"grammar": "S -> a", "start_symbol": "S", "word": "a" * 10_001},
+    )
+    d2 = res2.get_json()
+    assert res2.status_code == 413
+    assert d2["success"] is False
+    assert d2["errors"][0]["code"] == "PAYLOAD_TOO_LARGE"
+
+
+def test_api_cyk_unknown_terminal_warns(client: FlaskClient) -> None:
+    """POST /api/cyk gặp terminal lạ phải trả ready_for_cyk=False kèm cảnh báo rõ."""
+    response = client.post(
+        "/api/cyk",
+        json={"grammar": "S -> a", "start_symbol": "S", "word": "ax"},
+    )
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["success"] is True
+    assert data["unknown_word_tokens"] == ["x"]
+    assert data["ready_for_cyk"] is False
+    assert "chưa thuộc tập kết thúc" in data["cyk_message"]
+
+
+def test_api_internal_error_returns_json(
+    client: FlaskClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Khi backend phát sinh ngoại lệ nội bộ, API vẫn trả HTTP 500 dạng JSON thay vì HTML."""
+    import app.routes as routes_module
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("Simulated internal failure")
+
+    monkeypatch.setattr(routes_module, "parseGrammar", boom)
+
+    response = client.post(
+        "/api/parse",
+        json={"grammar": "S -> a", "start_symbol": "S", "word": "a"},
+    )
+    data = response.get_json()
+
+    assert response.status_code == 500
+    assert response.is_json is True
+    assert data["success"] is False
+    assert data["errors"][0]["code"] == "INTERNAL_ERROR"
