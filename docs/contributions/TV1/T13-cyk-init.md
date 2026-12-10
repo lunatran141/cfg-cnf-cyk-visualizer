@@ -22,6 +22,19 @@ Bảng được truy cập bằng `cell(start, length)`. Nội bộ,
 Với 5 token, bảng có số ô theo từng hàng là `5, 4, 3, 2, 1`. Hàng đầu tiên
 là hàng cơ sở, các hàng còn lại được để rỗng cho T14.
 
+Minh họa tọa độ cho chuỗi `baaba` (`?` là ô T14 chưa điền):
+
+| length | Các ô theo `start` |
+| --- | --- |
+| 5 | `(0,5) ?` |
+| 4 | `(0,4) ?` · `(1,4) ?` |
+| 3 | `(0,3) ?` · `(1,3) ?` · `(2,3) ?` |
+| 2 | `(0,2) ?` · `(1,2) ?` · `(2,2) ?` · `(3,2) ?` |
+| 1 | `(0,1) {B}` · `(1,1) {A,C}` · `(2,1) {A,C}` · `(3,1) {B}` · `(4,1) {A,C}` |
+
+Khởi tạo bảng cần `O(n)` ô cơ sở và `O(n)` lần tra chỉ mục terminal (trung
+bình `O(1)` mỗi lần). Việc cấp phát toàn bộ bảng tam giác cần `O(n²)` ô rỗng.
+
 ### Khởi tạo hàng cơ sở
 
 Hàm `initialize_cyk(grammar, tokens)` tái sử dụng `build_cnf_index()` của T11:
@@ -45,6 +58,11 @@ Mỗi `CYKTraceEntry` lưu:
 - token của hàng cơ sở;
 - `split`, biến trái và biến phải dành sẵn cho T14.
 
+Quy ước chính thức: `split` là **độ dài đoạn con trái**, thỏa
+`1 <= split < length`. Với ô `(start, length)`, hai ô con là
+`(start, split)` và `(start + split, length - split)`. Đây không phải chỉ số
+cắt tuyệt đối.
+
 Trace được đánh chỉ mục bởi `(start, length, variable)` và giá trị là danh
 sách entry để không làm mất nhiều cách sinh trong văn phạm mơ hồ.
 
@@ -53,10 +71,18 @@ sách entry để không làm mất nhiều cách sinh trong văn phạm mơ h�
 - Chuỗi rỗng tạo bảng kích thước 0 và trace rỗng.
 - Chuỗi độ dài 1 tạo đúng một ô cơ sở.
 - Terminal nhiều ký tự như `id` vẫn được xem là một token.
-- Terminal lạ giữ ô rỗng và được ghi vào `unknown_tokens`.
+- Terminal không có producer giữ ô rỗng và được ghi theo từng lần gặp vào
+  `unknown_tokens`, ví dụ `("x", "x")`. `tokens_not_in_grammar` phân biệt
+  token ngoài Σ; `tokens_without_producer` là token thuộc Σ nhưng không có
+  luật `A -> terminal`.
 - Grammar chưa đạt CNF bị từ chối với mã vi phạm từ T09/T11.
 - Grammar và danh sách token đầu vào không bị thay đổi.
 - Kết quả có `to_dict()` ổn định và tương thích JSON.
+
+Tầng gọi/API cần dùng
+`tokenize_word(word, terminals=grammar.terminals)` trong
+`app/services/tokenizer.py` trước khi gọi `initialize_cyk`. Hàm tiện ích
+`run_cyk_word` của T14 thực hiện đúng luồng này.
 
 ## 4. API bàn giao cho T14
 
@@ -91,8 +117,8 @@ Kết quả kiểm tra tại thời điểm hoàn thành code:
 
 - [x] Test riêng T13 chạy thành công.
 - [x] Toàn bộ test dự án chạy thành công.
-- [ ] Pull request đã merge.
-- [ ] GitHub Actions xanh.
+- [x] [Pull request #25 đã merge](https://github.com/lunatran141/cfg-cnf-cyk-visualizer/pull/25).
+- [x] GitHub Actions của PR #25 đã chạy xanh.
 
 Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T13/`.
 

@@ -12,6 +12,7 @@ from app.algorithms.cyk.initialization import (
     initCYK,
     initialize_cyk,
 )
+from app.algorithms.cyk.core import CYKResult, run_cyk, run_cyk_word, runCYK
 
 __all__ = [
     "CNFRuleIndex",
@@ -22,4 +23,8 @@ __all__ = [
     "CYKTraceEntry",
     "initialize_cyk",
     "initCYK",
+    "CYKResult",
+    "run_cyk",
+    "run_cyk_word",
+    "runCYK",
 ]

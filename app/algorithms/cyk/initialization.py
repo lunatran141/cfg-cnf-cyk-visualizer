@@ -14,9 +14,10 @@ TraceKey = tuple[int, int, str]
 class CYKTraceEntry:
     """Một backpointer giải thích vì sao biến xuất hiện trong một ô CYK.
 
-    T13 tạo các entry có ``source == "terminal"``. Các trường ``split``,
-    ``left_variable`` và ``right_variable`` được dành sẵn để T14 ghi lại
-    bước kết hợp hai ô con bằng luật nhị phân.
+    T13 tạo các entry có ``source == "terminal"``. Với trace nhị phân,
+    ``split`` là **độ dài đoạn con trái**, không phải tọa độ cắt tuyệt đối:
+    ``1 <= split < length``. Hai ô con tương ứng là ``(start, split)`` và
+    ``(start + split, length - split)``.
     """
 
     variable: str
@@ -122,6 +123,8 @@ class CYKInitResult:
     trace: dict[TraceKey, list[CYKTraceEntry]]
     rule_index: CNFRuleIndex
     unknown_tokens: tuple[str, ...] = ()
+    tokens_not_in_grammar: tuple[str, ...] = ()
+    tokens_without_producer: tuple[str, ...] = ()
 
     def traces_for(
         self,
@@ -143,13 +146,27 @@ class CYKInitResult:
                     "start": start,
                     "length": length,
                     "variable": variable,
-                    "entries": [entry.to_dict() for entry in entries],
+                    "entries": [
+                        entry.to_dict()
+                        for entry in sorted(
+                            entries,
+                            key=lambda item: (
+                                item.source,
+                                item.split if item.split is not None else -1,
+                                item.left_variable or "",
+                                item.right_variable or "",
+                                item.rule_rhs,
+                            ),
+                        )
+                    ],
                 }
             )
         return {
             "table": self.table.to_dict(),
             "trace": trace_items,
             "unknown_tokens": list(self.unknown_tokens),
+            "tokens_not_in_grammar": list(self.tokens_not_in_grammar),
+            "tokens_without_producer": list(self.tokens_without_producer),
         }
 
 
@@ -173,8 +190,10 @@ def initialize_cyk(
     """Tạo bảng CYK và điền hàng cơ sở từ các luật ``A -> terminal``.
 
     Grammar phải ở CNF; việc xác thực và lập chỉ mục được tái sử dụng từ
-    T11. Terminal không xuất hiện trong chỉ mục không làm hàm thất bại:
-    ô tương ứng được giữ rỗng và token được ghi vào ``unknown_tokens``.
+    T11. Terminal không xuất hiện trong chỉ mục không làm hàm thất bại: ô
+    tương ứng được giữ rỗng và token được ghi theo từng lần gặp vào
+    ``unknown_tokens``. Hai trường chi tiết phân biệt token ngoài bảng chữ
+    cái với token đã khai báo nhưng không có luật ``A -> terminal``.
     """
 
     frozen_tokens = _validate_tokens(tokens)
@@ -182,11 +201,17 @@ def initialize_cyk(
     table = CYKTable.empty(frozen_tokens)
     trace: dict[TraceKey, list[CYKTraceEntry]] = {}
     unknown_tokens: list[str] = []
+    tokens_not_in_grammar: list[str] = []
+    tokens_without_producer: list[str] = []
 
     for start, token in enumerate(frozen_tokens):
         variables = rule_index.variables_for_terminal(token)
         if not variables:
             unknown_tokens.append(token)
+            if token in grammar.terminals:
+                tokens_without_producer.append(token)
+            else:
+                tokens_not_in_grammar.append(token)
             continue
 
         table.cell(start, 1).update(variables)
@@ -206,6 +231,8 @@ def initialize_cyk(
         trace=trace,
         rule_index=rule_index,
         unknown_tokens=tuple(unknown_tokens),
+        tokens_not_in_grammar=tuple(tokens_not_in_grammar),
+        tokens_without_producer=tuple(tokens_without_producer),
     )
 
 
