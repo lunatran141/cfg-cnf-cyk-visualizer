@@ -82,9 +82,21 @@ cộng thêm bộ nhớ trace/backpointer.
 
 ## 8. Minh chứng
 
-- [ ] Test riêng T14 chạy thành công.
-- [ ] Toàn bộ test dự án chạy thành công.
+- [x] Test riêng T14: **27 passed**.
+- [x] Toàn bộ dự án: **578 passed**.
 - [ ] Pull request đã merge.
 - [ ] GitHub Actions xanh.
 
 Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T14/`.
+
+### Test riêng T14
+
+![27 test T14 chạy thành công](evidence/T14/01-t14-tests-passed.png)
+
+### Toàn bộ test dự án
+
+![578 test của dự án chạy thành công](evidence/T14/02-all-tests-passed.png)
+
+### Bảng CYK thực tế cho chuỗi baaba
+
+![Bảng CYK và kết quả Accepted của baaba](evidence/T14/03-cyk-baaba-table.png)
