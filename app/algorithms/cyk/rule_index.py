@@ -84,8 +84,10 @@ def build_cnf_index(grammar: Grammar) -> CNFRuleIndex:
     terminal_index: dict[str, set[str]] = {}
     pair_index: dict[tuple[str, str], set[str]] = {}
 
-    for lhs in sorted(grammar.productions):
-        for rhs in sorted(grammar.get_productions(lhs)):
+    # Không sắp xếp trong bước lập chỉ mục để giữ đúng O(|P|).
+    # Thứ tự chỉ được chuẩn hóa khi xuất bằng to_dict().
+    for lhs in grammar.productions:
+        for rhs in grammar.get_productions(lhs):
             if len(rhs) == 1:
                 terminal_index.setdefault(rhs[0], set()).add(lhs)
             elif len(rhs) == 2:

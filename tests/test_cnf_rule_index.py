@@ -47,6 +47,23 @@ def test_pair_can_have_multiple_producers():
     assert result.pair_index == {("A", "B"): {"S", "X"}}
 
 
+def test_terminal_can_have_multiple_producers():
+    grammar = Grammar(
+        variables={"S", "A", "B"},
+        terminals={"a"},
+        productions={
+            "S": {("a",)},
+            "A": {("a",)},
+            "B": {("a",)},
+        },
+        start_symbol="S",
+    )
+
+    result = buildCNFIndex(grammar)
+
+    assert result.terminal_index["a"] == {"S", "A", "B"}
+
+
 def test_missing_terminal_and_pair_return_empty_sets():
     result = buildCNFIndex(_make_cnf_grammar())
 
@@ -61,6 +78,15 @@ def test_lookup_returns_copy_instead_of_internal_set():
     found.add("MUTATED")
 
     assert result.terminal_index["a"] == {"A"}
+
+
+def test_pair_lookup_returns_copy_instead_of_internal_set():
+    result = buildCNFIndex(_make_cnf_grammar())
+
+    found = result.variables_for_pair("A", "B")
+    found.add("MUTATED")
+
+    assert result.pair_index[("A", "B")] == {"S", "X"}
 
 
 def test_empty_grammar_creates_empty_indexes():
@@ -124,6 +150,24 @@ def test_start_epsilon_is_valid_but_not_indexed():
 
     assert result.terminal_index == {}
     assert result.pair_index == {}
+
+
+def test_start_epsilon_can_coexist_with_indexed_rules():
+    grammar = Grammar(
+        variables={"S0", "A", "B"},
+        terminals={"a", "b"},
+        productions={
+            "S0": {EPSILON, ("A", "B")},
+            "A": {("a",)},
+            "B": {("b",)},
+        },
+        start_symbol="S0",
+    )
+
+    result = buildCNFIndex(grammar)
+
+    assert result.terminal_index == {"a": {"A"}, "b": {"B"}}
+    assert result.pair_index == {("A", "B"): {"S0"}}
 
 
 def test_multichar_terminal_is_one_index_key():
@@ -199,3 +243,23 @@ def test_integrates_with_full_cfg_to_cnf_pipeline():
     assert result.terminal_index
     assert result.pair_index
     assert result.variables_for_terminal("id")
+
+
+def test_reports_multiple_cnf_violation_codes_together():
+    grammar = Grammar(
+        variables={"S", "A"},
+        terminals={"a"},
+        productions={
+            "S": {("A",), ("a", "A")},
+            "A": {EPSILON, ("a",)},
+        },
+        start_symbol="S",
+    )
+
+    with pytest.raises(ValueError) as exc_info:
+        buildCNFIndex(grammar)
+
+    message = str(exc_info.value)
+    assert "UNIT_PRODUCTION" in message
+    assert "TERMINAL_IN_BINARY" in message
+    assert "EPSILON_NOT_START" in message
