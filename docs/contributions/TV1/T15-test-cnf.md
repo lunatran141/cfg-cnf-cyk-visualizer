@@ -94,11 +94,23 @@ bảo toàn. Ảnh JFLAP thật được lưu trong thư mục evidence sau khi 
 
 ## 7. Minh chứng
 
-- [ ] Test riêng T15 chạy thành công.
-- [ ] Toàn bộ test dự án chạy thành công.
+- [x] Test riêng T15 chạy thành công.
+- [x] Toàn bộ test dự án chạy thành công.
 - [ ] Đối chiếu trực tiếp bằng JFLAP.
 - [ ] Pull request đã merge.
 - [ ] GitHub Actions xanh.
 
 Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T15/`.
+
+### Test riêng T15
+
+![22 test tích hợp CNF chạy thành công](evidence/T15/01-t15-tests-passed.png)
+
+### Toàn bộ test dự án
+
+![600 test dự án chạy thành công](evidence/T15/02-all-tests-passed.png)
+
+### Output pipeline thực tế
+
+![Pipeline CFG sang CNF thành công](evidence/T15/03-cnf-pipeline-output.png)
 
