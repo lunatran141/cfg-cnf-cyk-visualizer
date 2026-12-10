@@ -155,17 +155,35 @@ def test_api_cnf_converts_general_cfg_and_validates(client: FlaskClient) -> None
     assert data["cnf_production_count"] > 0
 
     # Không hiển thị mã task nội bộ (T04, T06, T07, T08) trên tiêu đề bước UI
+    # và không tự thêm dấu chấm đầu dòng "• " vào danh sách details
     for step in data["steps"]:
         for code in ("T04", "T06", "T07", "T08"):
             assert code not in step["title"]
         assert isinstance(step["details"], list)
         assert len(step["details"]) >= 1
+        assert all(not line.startswith("•") for line in step["details"])
+
+    # Khi đã ở kết quả /api/cnf, không lặp lời khuyên bấm lại "Chuyển sang CNF"
+    assert all("Chuyển sang CNF" not in note for note in data["analysis"]["notes"])
 
     # Bước 4 phải nêu rõ biến trung gian đặt cho terminal; Bước 5 nêu rõ biến nhị phân
     step4 = next(s for s in data["steps"] if s["id"] == "replace_terminals")
     step5 = next(s for s in data["steps"] if s["id"] == "binarize")
     assert any("Đặt " in line for line in step4["details"])
     assert any("biến trung gian nhị phân" in line for line in step5["details"])
+
+
+def test_api_parse_non_cnf_keeps_cnf_suggestion(client: FlaskClient) -> None:
+    """POST /api/parse với CFG chưa đạt CNF vẫn gợi ý người dùng chuyển sang CNF."""
+    response = client.post(
+        "/api/parse",
+        json={"grammar": "S -> a A b | ε\nA -> a", "start_symbol": "S", "word": "aab"},
+    )
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["analysis"]["is_already_cnf"] is False
+    assert any("Chuyển sang CNF" in note for note in data["analysis"]["notes"])
 
 
 def test_api_cnf_rejects_invalid_grammar(client: FlaskClient) -> None:
@@ -205,6 +223,8 @@ def test_api_cyk_accepts_valid_word_and_epsilon(client: FlaskClient) -> None:
     assert d1["success"] is True
     assert d1["is_cnf"] is True
     assert d1["word_tokens"] == []
+    for code in ("T10", "T14"):
+        assert code not in d1["cyk_message"]
 
     # Thao tác lặp lại nhiều lần không bị ảnh hưởng trạng thái
     res2 = client.post(
@@ -217,6 +237,9 @@ def test_api_cyk_accepts_valid_word_and_epsilon(client: FlaskClient) -> None:
     assert d2["is_cnf"] is True
     assert d2["ready_for_cyk"] is True
     assert d2["word_tokens"] == ["a", "a", "b", "b"]
+    for code in ("T10", "T14"):
+        assert code not in d2["cyk_message"]
+    assert all("Chuyển sang CNF" not in note for note in d2["analysis"]["notes"])
 
 
 def test_api_parse_invalid_start_symbol(client: FlaskClient) -> None:
@@ -281,6 +304,8 @@ def test_api_cyk_unknown_terminal_warns(client: FlaskClient) -> None:
     assert data["unknown_word_tokens"] == ["x"]
     assert data["ready_for_cyk"] is False
     assert "chưa thuộc tập kết thúc" in data["cyk_message"]
+    for code in ("T10", "T14"):
+        assert code not in data["cyk_message"]
 
 
 def test_api_internal_error_returns_json(

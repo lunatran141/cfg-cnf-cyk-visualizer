@@ -87,7 +87,11 @@ def _format_grammar_rules(grammar: Grammar) -> list[str]:
     return lines
 
 
-def _build_parse_analysis(grammar: Grammar) -> dict[str, Any]:
+def _build_parse_analysis(
+    grammar: Grammar,
+    *,
+    include_cnf_suggestion: bool = True,
+) -> dict[str, Any]:
     """Phân tích đặc điểm của văn phạm CFG đã parse để giải thích dễ hiểu cho người học."""
     val_res = validateCNF(grammar)
     epsilon_rules: list[str] = []
@@ -131,16 +135,23 @@ def _build_parse_analysis(grammar: Grammar) -> dict[str, Any]:
         if long_rules:
             issues.append(f"{len(long_rules)} luật dài hơn 2 ký hiệu ({', '.join(long_rules)})")
         if issues:
-            notes.append(
-                "Nhận xét: Văn phạm CHƯA đạt chuẩn CNF vì còn: " + "; ".join(issues) + "."
+            prefix = (
+                "Nhận xét: Văn phạm CHƯA đạt chuẩn CNF vì còn: "
+                if include_cnf_suggestion
+                else "Nhận xét: Văn phạm gốc chưa đạt chuẩn CNF vì còn: "
             )
-            notes.append(
-                "Đề xuất: Nhấn 'Chuyển sang CNF' để xem lời giải chi tiết từng bước giản lược và chuẩn hóa."
-            )
+            notes.append(prefix + "; ".join(issues) + ".")
+            if include_cnf_suggestion:
+                notes.append(
+                    "Đề xuất: Nhấn 'Chuyển sang CNF' để xem lời giải chi tiết từng bước giản lược và chuẩn hóa."
+                )
         else:
-            notes.append(
-                "Nhận xét: Văn phạm chưa đạt chuẩn CNF hoàn toàn — nhấn 'Chuyển sang CNF' để chuẩn hóa."
-            )
+            if include_cnf_suggestion:
+                notes.append(
+                    "Nhận xét: Văn phạm chưa đạt chuẩn CNF hoàn toàn — nhấn 'Chuyển sang CNF' để chuẩn hóa."
+                )
+            else:
+                notes.append("Nhận xét: Văn phạm gốc chưa đạt chuẩn CNF hoàn toàn.")
 
     return {
         "is_already_cnf": val_res.is_cnf,
@@ -490,7 +501,9 @@ def api_cnf():
                 "grammar": parsed.grammar.to_dict(),
                 "production_count": parsed.grammar.production_count(),
                 "formatted_rules": _format_grammar_rules(parsed.grammar),
-                "analysis": _build_parse_analysis(parsed.grammar),
+                "analysis": _build_parse_analysis(
+                    parsed.grammar, include_cnf_suggestion=False
+                ),
                 "word": word_raw.strip(),
                 "word_tokens": word_tokens,
                 "unknown_word_tokens": unknown_tokens,
@@ -568,12 +581,12 @@ def api_cyk():
             cyk_message = (
                 "Cảnh báo: Chuỗi chứa ký hiệu chưa thuộc tập kết thúc Σ "
                 f"({', '.join(unknown_tokens)}), nên không thể sinh bởi văn phạm. "
-                "Thuật toán CYK (Accepted/Rejected) chưa được tích hợp ở T10 và sẽ bổ sung ở T14."
+                "Mô-đun hiển thị bảng CYK và kết luận Accepted/Rejected đang được tích hợp."
             )
         else:
             cyk_message = (
-                "Thuật toán CYK (Accepted/Rejected) chưa được tích hợp ở T10. "
-                "Văn phạm đã được phân tích, chuẩn hóa sang CNF và tách token sẵn sàng cho T14."
+                "Văn phạm đã được chuẩn hóa sang CNF và chuỗi kiểm tra đã được tách token sẵn sàng. "
+                "Mô-đun hiển thị bảng CYK và kết luận Accepted/Rejected đang được tích hợp."
             )
 
         return jsonify(
@@ -583,7 +596,9 @@ def api_cyk():
                 "grammar": parsed.grammar.to_dict(),
                 "production_count": parsed.grammar.production_count(),
                 "formatted_rules": _format_grammar_rules(parsed.grammar),
-                "analysis": _build_parse_analysis(parsed.grammar),
+                "analysis": _build_parse_analysis(
+                    parsed.grammar, include_cnf_suggestion=False
+                ),
                 "word": word_raw.strip(),
                 "word_tokens": word_tokens,
                 "unknown_word_tokens": unknown_tokens,
