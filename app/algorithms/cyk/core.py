@@ -145,6 +145,8 @@ def run_cyk(grammar: Grammar, tokens: Sequence[str]) -> CYKResult:
 def run_cyk_word(grammar: Grammar, word: str) -> CYKResult:
     """Tách chuỗi bằng tokenizer dùng chung rồi chạy CYK."""
 
+    if not isinstance(grammar, Grammar):
+        raise TypeError("Đầu vào phải là một đối tượng Grammar hợp lệ.")
     tokens = tokenize_word(word, terminals=grammar.terminals)
     return run_cyk(grammar, tokens)
 

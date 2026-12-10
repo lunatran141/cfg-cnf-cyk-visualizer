@@ -189,6 +189,11 @@ def test_wrong_grammar_type_is_rejected(bad_grammar):
         run_cyk(bad_grammar, ["a"])
 
 
+def test_word_wrapper_rejects_wrong_grammar_type_cleanly():
+    with pytest.raises(TypeError, match="Grammar"):
+        run_cyk_word(None, "a")
+
+
 def test_input_grammar_and_tokens_are_not_modified():
     grammar = _classic_cnf()
     tokens = list("baaba")
