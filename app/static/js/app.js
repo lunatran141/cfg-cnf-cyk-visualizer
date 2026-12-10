@@ -381,9 +381,7 @@ function showSuccessResult(data, mode) {
         (data.steps || []).forEach((step) => {
             const detailsEl = document.createElement("details");
             detailsEl.className = "cnf-step-card";
-            if (step.changed) {
-                detailsEl.open = true;
-            }
+            detailsEl.open = true;
 
             const summaryEl = document.createElement("summary");
 
