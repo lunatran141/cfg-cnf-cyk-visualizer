@@ -165,9 +165,7 @@ h1 {
 
 .app-container {
     display: grid;
-    grid-template-columns:
-        minmax(0, 1.08fr)
-        minmax(360px, 0.92fr);
+    grid-template-columns: minmax(0, 1fr);
     max-width: 1220px;
     margin: 0 auto;
     padding: 0 24px 48px;
@@ -685,11 +683,13 @@ input.has-error {
 /* Results */
 .result-content {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
 }
 
 .grammar-meta {
     display: flex;
+    grid-column: 1 / -1;
     flex-wrap: wrap;
     gap: 8px;
 }
@@ -774,6 +774,8 @@ input.has-error {
 
 .cnf-steps-summary {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 10px;
     margin-bottom: 14px;
     font-size: 0.84rem;
@@ -847,9 +849,15 @@ input.has-error {
 }
 
 .cnf-step-body pre {
-    max-height: 140px;
+    max-height: none;
+    overflow: visible;
     font-size: 0.82rem;
     background: #fbfaff;
+}
+
+.cnf-card,
+#cyk-card {
+    grid-column: 1 / -1;
 }
 
 .cnf-final-heading {
@@ -901,6 +909,11 @@ input.has-error {
 
 @media (max-width: 880px) {
     .app-container {
+        grid-template-columns: 1fr;
+    }
+
+    .result-content,
+    .cnf-steps-summary {
         grid-template-columns: 1fr;
     }
 

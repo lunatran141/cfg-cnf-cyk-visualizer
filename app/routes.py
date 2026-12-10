@@ -277,7 +277,7 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
         ]
         term_details.append("Đặt biến trung gian cho các terminal trong luật dài:")
         for m in mappings:
-            term_details.append(f"• {m}")
+            term_details.append(m)
 
         replacements = [
             s.replace("->", "→").replace("==>", "⇒")
@@ -287,7 +287,7 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
         if replacements:
             term_details.append("Biến đổi các luật sinh chứa terminal:")
             for r in replacements:
-                term_details.append(f"• {r}")
+                term_details.append(r)
     else:
         term_details.append("Không có luật dài (≥ 2 ký hiệu) nào chứa terminal cần thay thế.")
 
@@ -301,7 +301,7 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
         )
         for s in bin_res.log.steps:
             if s.startswith("Nhị phân hóa:"):
-                bin_details.append("• " + s.replace("->", "→").replace("==>", "⇒"))
+                bin_details.append(s.replace("->", "→").replace("==>", "⇒"))
     else:
         bin_details.append("Mọi luật sinh đều đã có độ dài ≤ 2 ký hiệu, không cần nhị phân hóa thêm.")
 
