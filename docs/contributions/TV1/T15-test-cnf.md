@@ -1,0 +1,104 @@
+# T15 - Báo cáo kiểm thử tích hợp CFG → CNF
+
+## 1. Thông tin task
+
+- Mã task: T15
+- Thành viên: TV1
+- Nhánh: `feature/T15-test-cnf`
+- Đầu ra: bộ test tích hợp và báo cáo chất lượng pipeline CNF
+- File test chính: `tests/test_cnf_pipeline_integration.py`
+
+## 2. Phạm vi kiểm thử
+
+Bộ test chạy liên tục các bước:
+
+1. `removeEpsilon`
+2. `removeUnit`
+3. `removeUseless`
+4. `replaceTerminals`
+5. `binarize`
+6. `validateCNF`
+
+Sau từng bước, test kiểm tra đúng hậu điều kiện: chỉ start symbol được phép
+sinh ε, không còn unit production, không còn ký hiệu vô ích, terminal trong
+luật dài đã được thay bằng biến, luật dài đã được nhị phân hóa và kết quả
+cuối đạt CNF.
+
+## 3. Trường hợp được bao phủ
+
+- Grammar chuẩn và grammar đã ở CNF.
+- Chu trình unit/nullable.
+- Ngôn ngữ rỗng.
+- Luật trùng.
+- Nhiều lỗi CNF cùng lúc.
+- Trùng tên biến trung gian `T_A`, `T_A_1`, `B1`, `B2`.
+- Grammar có tập biến và terminal giao nhau.
+- Tính xác định của báo cáo pipeline.
+- Grammar đầu vào không bị thay đổi sau từng hàm chuyển đổi.
+- Luồng tích hợp CFG → CNF → CYK.
+
+## 4. Idempotence và bảo toàn ngôn ngữ
+
+Pipeline được chạy lần hai trên output CNF của lần đầu. Test yêu cầu:
+
+- lần hai vẫn `success=True` và `is_cnf=True`;
+- không có error;
+- output tiếp tục vượt qua `validateCNF`;
+- kết quả membership của CYK giống nhau trên tập chuỗi đại diện và toàn bộ
+  chuỗi `a/b` có độ dài từ 0 đến 3.
+
+Tên start symbol hoặc biến trung gian có thể được chuẩn hóa lại giữa hai lần,
+vì vậy idempotence được đánh giá theo tính hợp lệ và ngôn ngữ, không buộc tên
+biến phụ phải giống tuyệt đối.
+
+## 5. Kết quả tự động
+
+- Test riêng T15: **22 passed / 0 failed — Pass rate 100%**.
+- Toàn bộ dự án: **600 passed / 0 failed — Pass rate 100%**.
+- Không phát hiện hồi quy trong các task T01–T14.
+- `git diff --check`: không có lỗi whitespace.
+
+### Lỗi và khoảng trống
+
+- Không phát hiện lỗi sản phẩm mới trong phạm vi kiểm thử tự động.
+- Test hữu hạn không thay thế chứng minh hình thức bảo toàn ngôn ngữ cho mọi
+  CFG và mọi độ dài chuỗi.
+- Chưa thực hiện benchmark hiệu năng với grammar cực lớn.
+
+## 6. Đối chiếu JFLAP
+
+CFG dùng để đối chiếu:
+
+```text
+S → a S b | a b
+```
+
+File mở trực tiếp bằng JFLAP:
+`docs/contributions/TV1/evidence/T15/jflap/t15-source.jff`.
+
+Kết quả của chương trình:
+
+```text
+Start: S0
+S0 → T_A B2 | T_A T_B
+S  → T_A B1 | T_A T_B
+B1 → S T_B
+B2 → S T_B
+T_A → a
+T_B → b
+```
+
+Khi so với JFLAP, tên biến trung gian có thể khác. Tiêu chí giống nhau là
+mọi luật có dạng `A → BC` hoặc `A → a` và membership của các chuỗi mẫu được
+bảo toàn. Ảnh JFLAP thật được lưu trong thư mục evidence sau khi chạy GUI.
+
+## 7. Minh chứng
+
+- [ ] Test riêng T15 chạy thành công.
+- [ ] Toàn bộ test dự án chạy thành công.
+- [ ] Đối chiếu trực tiếp bằng JFLAP.
+- [ ] Pull request đã merge.
+- [ ] GitHub Actions xanh.
+
+Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T15/`.
+
