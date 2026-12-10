@@ -50,6 +50,20 @@ from app.algorithms.cnf.validate_cnf import (
     validate_cnf,
     validateCNF,
 )
+from app.algorithms.cnf.diagnostics import (
+    CNFPipelineTrace,
+    CNFStepDiagnostic,
+    DiagnosticRuleChange,
+    convert_cfg_text_to_cnf_with_trace,
+    run_cnf_pipeline_with_trace,
+    trace_binarize,
+    trace_remove_epsilon,
+    trace_remove_unit,
+    trace_remove_useless,
+    trace_replace_terminals,
+    trace_validate_cnf,
+    traceCNFPipeline,
+)
 
 __all__ = [
     # T04 - Remove Epsilon Productions
@@ -100,4 +114,18 @@ __all__ = [
     "ValidateCNFResult",
     "validate_cnf",
     "validateCNF",
+
+    # T12 - CNF Diagnostics & Trace
+    "CNFPipelineTrace",
+    "CNFStepDiagnostic",
+    "DiagnosticRuleChange",
+    "convert_cfg_text_to_cnf_with_trace",
+    "run_cnf_pipeline_with_trace",
+    "trace_binarize",
+    "trace_remove_epsilon",
+    "trace_remove_unit",
+    "trace_remove_useless",
+    "trace_replace_terminals",
+    "trace_validate_cnf",
+    "traceCNFPipeline",
 ]
