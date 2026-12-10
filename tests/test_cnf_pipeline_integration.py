@@ -163,6 +163,51 @@ def test_duplicate_rules_do_not_duplicate_pipeline_output():
     assert trace.output_grammar.production_count() == 3
 
 
+def test_duplicate_rules_created_by_unit_removal_are_deduplicated():
+    grammar = Grammar(
+        variables={"S", "A", "B"},
+        terminals={"a"},
+        productions={
+            "S": {("A",), ("B",)},
+            "A": {("a",)},
+            "B": {("a",)},
+        },
+        start_symbol="S",
+    )
+
+    trace = run_cnf_pipeline_with_trace(grammar)
+
+    assert trace.success is True
+    assert trace.output_grammar is not None
+    assert trace.output_grammar.productions == {"S": {("a",)}}
+
+
+def test_useless_step_removes_unreachable_terminal_and_variable():
+    grammar = Grammar(
+        variables={"S", "U"},
+        terminals={"a", "z"},
+        productions={"S": {("a",)}, "U": {("z",)}},
+        start_symbol="S",
+    )
+
+    after_useless = removeUseless(grammar).grammar
+    reachable_variables, reachable_terminals = find_reachable_symbols(after_useless)
+
+    assert reachable_variables == after_useless.variables == {"S"}
+    assert reachable_terminals == after_useless.terminals == {"a"}
+    assert "U" not in after_useless.productions
+
+
+def test_fresh_start_avoids_existing_s0_name_collision():
+    grammar = _parsed("S -> a S | ε\nS0 -> b")
+
+    after_epsilon = removeEpsilon(grammar)
+
+    assert after_epsilon.log.fresh_start_created is True
+    assert after_epsilon.grammar.start_symbol == "S1"
+    assert "S0" in after_epsilon.grammar.variables
+
+
 def test_intermediate_variable_names_avoid_existing_collisions():
     grammar = Grammar(
         variables={"S", "A", "B", "C", "T_A", "T_A_1", "B1", "B2"},
@@ -318,13 +363,18 @@ def test_second_pipeline_run_preserves_membership_on_sample_words():
         "b",
     ]
 
-    assert [
+    expected = [True, True, True, True, True, False, False]
+    first_membership = [
         run_cyk_word(first.output_grammar, word).accepted
         for word in alphabet_words
-    ] == [
+    ]
+    second_membership = [
         run_cyk_word(second.output_grammar, word).accepted
         for word in alphabet_words
     ]
+
+    assert first_membership == expected
+    assert second_membership == expected
 
 
 def test_already_cnf_grammar_remains_valid_after_pipeline():
@@ -363,7 +413,7 @@ def test_pipeline_report_is_deterministic_for_same_input():
     assert first.to_dict() == second.to_dict()
 
 
-@pytest.mark.parametrize("length", range(4))
+@pytest.mark.parametrize("length", range(7))
 def test_idempotent_outputs_agree_for_all_short_ab_words(length):
     first = convert_cfg_text_to_cnf_with_trace("S -> a S b | a b")
     assert first.output_grammar is not None
