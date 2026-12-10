@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Bộ ví dụ mẫu cho Input Panel (T10).
+ * Bộ ví dụ mẫu cho giao diện nhập văn phạm CFG.
  */
 const EXAMPLES = {
     cyk_classic: {
@@ -45,6 +45,83 @@ const EXAMPLES = {
     },
 };
 
+const ERROR_CODE_LABELS = {
+    EMPTY_INPUT: "Chưa nhập văn phạm",
+    INVALID_INPUT_TYPE: "Sai kiểu dữ liệu",
+    INVALID_SYMBOL: "Ký hiệu không hợp lệ",
+    MISSING_ARROW: "Thiếu mũi tên",
+    MULTIPLE_ARROWS: "Nhiều mũi tên",
+    INVALID_LHS: "Vế trái không hợp lệ",
+    EMPTY_RHS: "Vế phải rỗng",
+    EMPTY_PRODUCTION: "Nhánh sinh rỗng",
+    INVALID_EPSILON: "Dùng ε sai vị trí",
+    UNDEFINED_VARIABLE: "Biến chưa định nghĩa",
+    INVALID_START_SYMBOL: "Biến bắt đầu sai",
+    EMPTY_WORD: "Thiếu chuỗi kiểm tra",
+    INVALID_JSON: "Yêu cầu không hợp lệ",
+    PAYLOAD_TOO_LARGE: "Dữ liệu quá lớn",
+    INTERNAL_ERROR: "Lỗi máy chủ",
+    NETWORK_ERROR: "Lỗi kết nối",
+    SERVER_ERROR: "Lỗi phản hồi",
+    REQUEST_ERROR: "Lỗi gửi yêu cầu",
+};
+
+const SYMBOL_SUBSCRIPT_RE =
+    /(^|[^A-Za-z0-9_])(?:([A-Z][0-9]*)((?:_[A-Z0-9]+)+)('*)|([A-Z])([0-9]+)('*))(?![A-Za-z0-9_])/g;
+
+/**
+ * Hiển thị văn bản có định dạng chỉ số dưới (ví dụ T_A -> Tₐ, S0 -> S₀, B1 -> B₁)
+ * bằng DOM thuần để không phụ thuộc innerHTML.
+ */
+function renderFormattedSymbols(element, text) {
+    element.textContent = "";
+    if (!text) {
+        return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    let lastIndex = 0;
+
+    SYMBOL_SUBSCRIPT_RE.lastIndex = 0;
+    let match = SYMBOL_SUBSCRIPT_RE.exec(text);
+    while (match !== null) {
+        const [fullMatch, prefix, underBase, underRest, underPrime, numBase, numDigits, numPrime] = match;
+        const matchStart = match.index;
+
+        if (matchStart > lastIndex) {
+            fragment.appendChild(document.createTextNode(text.slice(lastIndex, matchStart)));
+        }
+        if (prefix) {
+            fragment.appendChild(document.createTextNode(prefix));
+        }
+
+        const base = underBase || numBase;
+        const subText = underRest
+            ? underRest.slice(1).replace(/_/g, "").toLowerCase()
+            : numDigits;
+        const primes = underPrime || numPrime || "";
+
+        fragment.appendChild(document.createTextNode(base));
+        const sub = document.createElement("sub");
+        sub.className = "sym-sub";
+        sub.textContent = subText;
+        fragment.appendChild(sub);
+
+        if (primes) {
+            fragment.appendChild(document.createTextNode(primes));
+        }
+
+        lastIndex = matchStart + fullMatch.length;
+        match = SYMBOL_SUBSCRIPT_RE.exec(text);
+    }
+
+    if (lastIndex < text.length) {
+        fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+
+    element.appendChild(fragment);
+}
+
 /* DOM Elements */
 const grammarForm = document.querySelector("#grammar-form");
 const grammarInput = document.querySelector("#grammar-input");
@@ -74,7 +151,6 @@ const errorSummaryTitle = document.querySelector("#error-summary-title");
 const errorCountBadge = document.querySelector("#error-count-badge");
 const errorList = document.querySelector("#error-list");
 const resultContent = document.querySelector("#result-content");
-const resultStatus = document.querySelector("#result-status");
 
 const metaStart = document.querySelector("#meta-start");
 const metaVars = document.querySelector("#meta-vars");
@@ -88,7 +164,6 @@ const wordOutput = document.querySelector("#word-output");
 const wordWarning = document.querySelector("#word-warning");
 
 const cnfCard = document.querySelector("#cnf-card");
-const cnfValidBadge = document.querySelector("#cnf-valid-badge");
 const cnfStepsSummary = document.querySelector("#cnf-steps-summary");
 const cnfOutput = document.querySelector("#cnf-output");
 
@@ -124,7 +199,7 @@ function updateLineNumbers() {
 /**
  * Đặt trạng thái nút bấm khi đang gọi API để tránh gửi trùng lặp.
  */
-function setBusyState(busy, label) {
+function setBusyState(busy) {
     isBusy = busy;
     parseButton.disabled = busy;
     cnfButton.disabled = busy;
@@ -134,19 +209,6 @@ function setBusyState(busy, label) {
     if (resultPanel) {
         resultPanel.setAttribute("aria-busy", busy ? "true" : "false");
     }
-
-    if (busy) {
-        setStatus("loading", label || "Đang xử lý...");
-    }
-}
-
-/**
- * Cập nhật huy hiệu trạng thái bên góc phải.
- */
-function setStatus(type, text) {
-    resultStatus.textContent = text;
-    resultStatus.classList.remove("waiting", "loading", "ready", "error");
-    resultStatus.classList.add(type);
 }
 
 /**
@@ -175,7 +237,6 @@ function markInputChanged() {
         cnfCard.hidden = true;
         cykCard.hidden = true;
         emptyResult.hidden = false;
-        setStatus("waiting", "Dữ liệu đã thay đổi — vui lòng chạy lại");
     }
 }
 
@@ -192,8 +253,6 @@ function showWaitingState() {
     resultContent.hidden = true;
     cnfCard.hidden = true;
     cykCard.hidden = true;
-
-    setStatus("waiting", "Đang chờ dữ liệu");
 }
 
 /**
@@ -230,7 +289,6 @@ function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
     resultContent.hidden = true;
     errorPanel.hidden = false;
 
-    setStatus("error", `Có ${errors.length} lỗi`);
     errorSummaryTitle.textContent = title;
     errorCountBadge.textContent = `${errors.length} lỗi`;
 
@@ -257,9 +315,11 @@ function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
                 ? `Dòng ${err.line}${err.column ? `, Cột ${err.column}` : ""}`
                 : "Lỗi chung";
 
+        const rawCode = err.code || "ERROR";
         const code = document.createElement("span");
         code.className = "error-code";
-        code.textContent = err.code || "ERROR";
+        code.textContent = ERROR_CODE_LABELS[rawCode] || rawCode;
+        code.title = rawCode;
 
         meta.appendChild(loc);
         meta.appendChild(code);
@@ -322,17 +382,21 @@ function showSuccessResult(data, mode) {
     resultContent.hidden = false;
 
     const g = data.grammar;
-    metaStart.textContent = g.start_symbol;
+    renderFormattedSymbols(metaStart, g.start_symbol);
     metaVars.textContent = String(g.variables.length);
     metaTerms.textContent = String(g.terminals.length);
     metaRules.textContent = String(data.production_count);
 
-    grammarSymbols.textContent =
-        `V = { ${g.variables.join(", ")} }  |  Σ = { ${g.terminals.join(", ")} }`;
-    grammarOutput.textContent =
+    renderFormattedSymbols(
+        grammarSymbols,
+        `V = { ${g.variables.join(", ")} }  |  Σ = { ${g.terminals.join(", ")} }`,
+    );
+    renderFormattedSymbols(
+        grammarOutput,
         data.formatted_rules.length > 0
             ? data.formatted_rules.join("\n")
-            : "(Không có luật sinh)";
+            : "(Không có luật sinh)",
+    );
 
     if (grammarAnalysis && grammarAnalysisList) {
         if (data.analysis && data.analysis.notes && data.analysis.notes.length > 0) {
@@ -340,7 +404,7 @@ function showSuccessResult(data, mode) {
             grammarAnalysisList.innerHTML = "";
             data.analysis.notes.forEach((note) => {
                 const li = document.createElement("li");
-                li.textContent = note;
+                renderFormattedSymbols(li, note);
                 grammarAnalysisList.appendChild(li);
             });
         } else {
@@ -370,12 +434,6 @@ function showSuccessResult(data, mode) {
 
     if (mode === "cnf" || mode === "cyk") {
         cnfCard.hidden = false;
-        cnfValidBadge.textContent = data.is_cnf
-            ? `Đạt chuẩn CNF (${data.cnf_production_count} luật)`
-            : "Chưa đạt CNF";
-        cnfValidBadge.className = data.is_cnf
-            ? "cnf-badge valid"
-            : "cnf-badge invalid";
 
         cnfStepsSummary.innerHTML = "";
         (data.steps || []).forEach((step) => {
@@ -386,6 +444,7 @@ function showSuccessResult(data, mode) {
             const summaryEl = document.createElement("summary");
 
             const titleSpan = document.createElement("span");
+            titleSpan.className = "cnf-step-title";
             titleSpan.textContent = step.title;
 
             const badgeSpan = document.createElement("span");
@@ -408,7 +467,7 @@ function showSuccessResult(data, mode) {
                 ul.className = "cnf-step-details";
                 step.details.forEach((line) => {
                     const li = document.createElement("li");
-                    li.textContent = line;
+                    renderFormattedSymbols(li, line);
                     ul.appendChild(li);
                 });
                 bodyDiv.appendChild(ul);
@@ -421,7 +480,7 @@ function showSuccessResult(data, mode) {
                 bodyDiv.appendChild(lbl);
 
                 const pre = document.createElement("pre");
-                pre.textContent = step.formatted_rules.join("\n");
+                renderFormattedSymbols(pre, step.formatted_rules.join("\n"));
                 bodyDiv.appendChild(pre);
             }
 
@@ -429,29 +488,27 @@ function showSuccessResult(data, mode) {
             cnfStepsSummary.appendChild(detailsEl);
         });
 
-        cnfOutput.textContent =
+        renderFormattedSymbols(
+            cnfOutput,
             data.cnf_formatted_rules && data.cnf_formatted_rules.length > 0
                 ? data.cnf_formatted_rules.join("\n")
-                : "(Văn phạm rỗng)";
+                : "(Văn phạm rỗng)",
+        );
     } else {
         cnfCard.hidden = true;
     }
 
     if (mode === "cyk") {
         cykCard.hidden = false;
+        const hasUnknown = Boolean(
+            data.unknown_word_tokens && data.unknown_word_tokens.length > 0,
+        );
+        cykCard.classList.toggle("is-warning", hasUnknown);
+        cykCard.classList.toggle("is-pending", !data.cyk_implemented && !hasUnknown);
         cykStatusMessage.textContent =
-            data.cyk_message || "Thuật toán CYK chưa được tích hợp ở T10.";
-        if (data.unknown_word_tokens && data.unknown_word_tokens.length > 0) {
-            setStatus("error", "Chuỗi chứa ký hiệu ngoài Σ");
-        } else {
-            setStatus("ready", "CYK chưa tích hợp (đã chuẩn bị CNF)");
-        }
-    } else if (mode === "cnf") {
-        cykCard.hidden = true;
-        setStatus("ready", "Đã chuẩn hóa CNF");
+            data.cyk_message || "Mô-đun hiển thị bảng CYK đang được tích hợp.";
     } else {
         cykCard.hidden = true;
-        setStatus("ready", "Parse hợp lệ");
     }
 }
 
@@ -479,9 +536,6 @@ function validateClientInputs(mode) {
         valid = false;
     }
 
-    if (!valid) {
-        setStatus("error", "Thiếu dữ liệu bắt buộc");
-    }
     return valid;
 }
 
@@ -502,13 +556,8 @@ async function submitAction(mode) {
         cnf: "/api/cnf",
         cyk: "/api/cyk",
     };
-    const loadingTextMap = {
-        parse: "Đang phân tích CFG...",
-        cnf: "Đang chuyển sang CNF...",
-        cyk: "Đang chuẩn bị CYK...",
-    };
 
-    setBusyState(true, loadingTextMap[mode]);
+    setBusyState(true);
 
     let response;
     try {

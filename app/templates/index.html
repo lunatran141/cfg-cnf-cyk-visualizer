@@ -16,7 +16,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css', v='4') }}"
+        href="{{ url_for('static', filename='css/style.css', v='7') }}"
     >
 </head>
 
@@ -148,7 +148,7 @@
 
                     <div class="form-group">
                         <label for="word-input">
-                            Chuỗi cần kiểm tra <span class="hint-inline">(bắt buộc khi chạy CYK)</span>
+                            Chuỗi cần kiểm tra <span class="hint-inline">(cho CYK)</span>
                         </label>
 
                         <input
@@ -218,19 +218,11 @@
                     <p class="step-label">Bước 2</p>
                     <h2>Kết quả xử lý</h2>
                 </div>
-
-                <span
-                    id="result-status"
-                    class="result-status waiting"
-                    aria-live="polite"
-                >
-                    Đang chờ dữ liệu
-                </span>
             </div>
 
             <div id="empty-result" class="empty-state">
-                <div class="empty-state-icon" aria-hidden="true">
-                    ∑
+                <div class="empty-state-formula" aria-hidden="true">
+                    G = (V, Σ, P, S)
                 </div>
 
                 <h3>Chưa có kết quả</h3>
@@ -260,6 +252,11 @@
                     <span class="meta-pill">|P| = <strong id="meta-rules">0</strong></span>
                 </div>
 
+                <article id="cyk-card" class="result-card cyk-card" hidden>
+                    <h3>Trạng thái kiểm tra CYK</h3>
+                    <p id="cyk-status-message"></p>
+                </article>
+
                 <article class="result-card">
                     <h3>Văn phạm đã phân tích</h3>
                     <p id="grammar-symbols" class="symbols-summary"></p>
@@ -279,16 +276,10 @@
                 <article id="cnf-card" class="result-card cnf-card" hidden>
                     <div class="card-header-inline">
                         <h3>Lời giải chuyển đổi sang dạng chuẩn Chomsky (CNF)</h3>
-                        <span id="cnf-valid-badge" class="cnf-badge valid">Đạt chuẩn CNF</span>
                     </div>
                     <div id="cnf-steps-summary" class="cnf-steps-summary"></div>
                     <h4 class="cnf-final-heading">Văn phạm chuẩn CNF cuối cùng</h4>
                     <pre id="cnf-output"></pre>
-                </article>
-
-                <article id="cyk-card" class="result-card" hidden>
-                    <h3>Trạng thái CYK</h3>
-                    <p id="cyk-status-message"></p>
                 </article>
             </div>
         </section>
@@ -301,7 +292,7 @@
     </footer>
 
     <script
-        src="{{ url_for('static', filename='js/app.js', v='4') }}"
+        src="{{ url_for('static', filename='js/app.js', v='7') }}"
         defer
     ></script>
 </body>
