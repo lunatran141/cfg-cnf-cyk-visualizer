@@ -107,10 +107,20 @@ BUILD-CNF-INDEX(G):
 
 Gọi `|P|` là số production:
 
-- Thời gian tạo chỉ mục: `O(|P|)` vì mỗi luật được duyệt đúng một lần.
+- Riêng thời gian tạo hai chỉ mục: `O(|P|)` vì mỗi luật được duyệt đúng một
+  lần và không sắp xếp trong vòng lặp lập chỉ mục.
 - Bộ nhớ bổ sung: `O(|P|)` trong trường hợp tổng quát.
 - Tra cứu terminal trung bình: `O(1)` bằng bảng băm.
 - Tra cứu cặp biến trung bình: `O(1)` bằng bảng băm.
+
+Hàm `buildCNFIndex` gọi `validateCNF` trước khi xây chỉ mục. Vì validator tạo
+diagnostics xác định và có các thao tác sắp xếp, nếu tính toàn bộ hàm gồm cả
+xác thực thì cận thời gian có thể là `O(|P| log |P|)`. Khẳng định `O(|P|)` ở
+trên chỉ áp dụng cho riêng pha lập `terminal_index` và `pair_index` sau khi
+grammar đã được xác nhận đạt CNF.
+
+Việc sắp xếp chỉ được thực hiện trong `to_dict()` để tạo output ổn định phục
+vụ API, test và JSON; nó không nằm trên đường tra cứu của CYK.
 
 Việc trả một bản sao `set` ở hai hàm tra cứu có chi phí theo số biến trong kết
 quả, đồng thời ngăn mã gọi bên ngoài sửa trực tiếp dữ liệu nội bộ của chỉ mục.
@@ -141,6 +151,10 @@ Bộ test kiểm tra:
 13. Alias `buildCNFIndex` tương thích với tên đầu ra trong bảng phân công.
 14. Alias `terminalIndex` và `pairIndex` tương thích với cách gọi trong Sheet.
 15. Tích hợp thực tế từ parser qua toàn bộ pipeline T04–T09 đến T11.
+16. Nhiều biến cùng sinh một terminal.
+17. Grammar có đồng thời `S0 -> ε`, luật terminal và luật nhị phân.
+18. Kết quả tra cứu cặp biến không làm lộ `set` nội bộ.
+19. Nhiều mã vi phạm CNF được báo cùng lúc.
 
 Chạy test riêng:
 
@@ -169,8 +183,8 @@ pytest -q
 
 ## 11. Kết quả thực tế
 
-- Test riêng T11: `20 passed`.
-- Toàn bộ dự án: `477 passed`.
+- Test riêng T11: `24 passed`.
+- Toàn bộ dự án: `481 passed`.
 - `git diff --check`: đạt, không có lỗi whitespace.
 - Không phát hiện regression ở các module T01–T10.
 
@@ -187,8 +201,8 @@ Hai ảnh PR và CI chỉ được thêm sau khi có kết quả thật trên Gi
 
 ### Test riêng T11
 
-![T11 - 20 test passed](evidence/T11/01-t11-tests-passed.png)
+![T11 - 24 test passed](evidence/T11/01-t11-tests-passed.png)
 
 ### Toàn bộ test dự án
 
-![Toàn bộ dự án - 477 test passed](evidence/T11/02-all-tests-passed.png)
+![Toàn bộ dự án - 481 test passed](evidence/T11/02-all-tests-passed.png)
