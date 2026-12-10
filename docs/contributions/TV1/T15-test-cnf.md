@@ -30,6 +30,9 @@ cuối đạt CNF.
 - Chu trình unit/nullable.
 - Ngôn ngữ rỗng.
 - Luật trùng.
+- Luật trùng được tạo ra giữa các bước khi nhiều unit rule cùng kéo một luật terminal lên.
+- Loại đồng thời biến và terminal không reachable.
+- Tránh ghi đè khi tên `S0` đã tồn tại và cần tạo start symbol mới.
 - Nhiều lỗi CNF cùng lúc.
 - Trùng tên biến trung gian `T_A`, `T_A_1`, `B1`, `B2`.
 - Grammar có tập biến và terminal giao nhau.
@@ -45,7 +48,7 @@ Pipeline được chạy lần hai trên output CNF của lần đầu. Test yê
 - không có error;
 - output tiếp tục vượt qua `validateCNF`;
 - kết quả membership của CYK giống nhau trên tập chuỗi đại diện và toàn bộ
-  chuỗi `a/b` có độ dài từ 0 đến 3.
+  chuỗi `a/b` có độ dài từ 0 đến 6.
 
 Tên start symbol hoặc biến trung gian có thể được chuẩn hóa lại giữa hai lần,
 vì vậy idempotence được đánh giá theo tính hợp lệ và ngôn ngữ, không buộc tên
@@ -53,8 +56,8 @@ biến phụ phải giống tuyệt đối.
 
 ## 5. Kết quả tự động
 
-- Test riêng T15: **22 passed / 0 failed — Pass rate 100%**.
-- Toàn bộ dự án: **600 passed / 0 failed — Pass rate 100%**.
+- Test riêng T15: **28 passed / 0 failed — Pass rate 100%**.
+- Toàn bộ dự án: **606 passed / 0 failed — Pass rate 100%**.
 - Không phát hiện hồi quy trong các task T01–T14.
 - `git diff --check`: không có lỗi whitespace.
 
@@ -104,11 +107,11 @@ bảo toàn. Ảnh JFLAP thật được lưu trong thư mục evidence sau khi 
 
 ### Test riêng T15
 
-![22 test tích hợp CNF chạy thành công](evidence/T15/01-t15-tests-passed.png)
+![Minh chứng test tích hợp CNF chạy thành công](evidence/T15/01-t15-tests-passed.png)
 
 ### Toàn bộ test dự án
 
-![600 test dự án chạy thành công](evidence/T15/02-all-tests-passed.png)
+![Minh chứng toàn bộ test dự án chạy thành công](evidence/T15/02-all-tests-passed.png)
 
 ### Output pipeline thực tế
 
