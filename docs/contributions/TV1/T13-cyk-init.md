@@ -89,9 +89,17 @@ Kết quả kiểm tra tại thời điểm hoàn thành code:
 
 ## 6. Minh chứng
 
-- [ ] Test riêng T13 chạy thành công.
-- [ ] Toàn bộ test dự án chạy thành công.
+- [x] Test riêng T13 chạy thành công.
+- [x] Toàn bộ test dự án chạy thành công.
 - [ ] Pull request đã merge.
 - [ ] GitHub Actions xanh.
 
 Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T13/`.
+
+### Test riêng T13
+
+![23 test T13 đã chạy thành công](evidence/T13/01-t13-tests-passed.png)
+
+### Toàn bộ test dự án
+
+![551 test của dự án đã chạy thành công](evidence/T13/02-all-tests-passed.png)
