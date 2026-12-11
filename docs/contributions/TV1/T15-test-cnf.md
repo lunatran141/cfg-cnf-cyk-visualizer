@@ -57,7 +57,7 @@ biến phụ phải giống tuyệt đối.
 ## 5. Kết quả tự động
 
 - Test riêng T15: **28 passed / 0 failed — Pass rate 100%**.
-- Toàn bộ dự án: **606 passed / 0 failed — Pass rate 100%**.
+- Toàn bộ dự án: **608 passed / 0 failed — Pass rate 100%**.
 - Không phát hiện hồi quy trong các task T01–T14.
 - `git diff --check`: không có lỗi whitespace.
 
@@ -89,18 +89,28 @@ T_A → a
 T_B → b
 ```
 
-Khi so với JFLAP, tên biến trung gian có thể khác. Tiêu chí giống nhau là
-mọi luật có dạng `A → BC` hoặc `A → a` và membership của các chuỗi mẫu được
-bảo toàn. Ảnh JFLAP thật và ảnh output pipeline mới nhất (5 luật, start `S`)
-sẽ được cập nhật trong thư mục evidence sau khi chạy GUI.
+Kết quả chuyển sang CNF trên **JFLAP 7.1** (`Convert → Transform Grammar → Do All`):
+
+```text
+Start: S
+S    → B(a) D(1) | B(a) B(b)
+D(1) → S B(b)
+B(a) → a
+B(b) → b
+```
+
+So sánh giữa chương trình và JFLAP 7.1:
+
+- **Điểm giống nhau:** Cùng ký hiệu bắt đầu `S` (không tạo `S0`), cùng **4 biến**, cùng **5 luật sinh** dạng chuẩn `A → BC` hoặc `A → a`, cùng hướng tách nhị phân hóa `S → (a)(S b)`, tương ứng đẳng cấu 1–1 (`S ↔ S`, `T_A ↔ B(a)`, `T_B ↔ B(b)`, `B1 ↔ D(1)`) và bảo toàn ngôn ngữ $\{a^n b^n \mid n \ge 1\}$.
+- **Điểm khác nhau:** Chỉ khác quy ước đặt tên biến trung gian (`T_A`, `T_B`, `B1` so với `B(a)`, `B(b)`, `D(1)` của JFLAP).
 
 ## 7. Minh chứng
 
-- [x] Test riêng T15 chạy thành công.
-- [x] Toàn bộ test dự án chạy thành công.
-- [ ] Đối chiếu trực tiếp bằng JFLAP.
-- [ ] Pull request đã merge.
-- [ ] GitHub Actions xanh.
+- [x] Test riêng T15 chạy thành công (`28 passed`).
+- [x] Toàn bộ test dự án chạy thành công (`608 passed`).
+- [x] Đối chiếu trực tiếp bằng JFLAP 7.1.
+- [x] Pull request đã merge (PR #27, PR #28).
+- [x] GitHub Actions xanh (PR #27, PR #28).
 
 Ảnh minh chứng được lưu tại `docs/contributions/TV1/evidence/T15/`.
 
@@ -115,4 +125,8 @@ sẽ được cập nhật trong thư mục evidence sau khi chạy GUI.
 ### Output pipeline thực tế
 
 ![Pipeline CFG sang CNF thành công](evidence/T15/03-cnf-pipeline-output.png)
+
+### Đối chiếu CNF bằng JFLAP 7.1
+
+![Kết quả chuyển sang CNF trên JFLAP 7.1](evidence/T15/04-jflap-cnf.png)
 
