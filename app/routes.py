@@ -13,6 +13,11 @@ from app.algorithms.cnf import (
     replaceTerminals,
     validateCNF,
 )
+from app.algorithms.cyk import (
+    explain_cyk,
+    explain_cyk_input_error,
+    run_cyk,
+)
 from app.models.grammar import EPSILON, Grammar
 from app.services.parser import parseGrammar
 from app.services.tokenizer import tokenize_word
@@ -189,14 +194,35 @@ def _extract_payload() -> tuple[str, str | None, str]:
     return grammar_text, start_symbol, word_raw
 
 
-def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
-    """Chạy toàn bộ pipeline chuẩn hóa CFG -> CNF và tạo giải thích tự luận chi tiết."""
+def _run_cnf_pipeline_with_grammar(grammar: Grammar) -> tuple[Grammar, dict[str, Any]]:
+    """Chạy pipeline CFG -> CNF và trả về cả đối tượng Grammar CNF lẫn dict kết quả."""
     eps_res = removeEpsilon(grammar)
     unit_res = removeUnit(eps_res.grammar)
     useless_res = removeUseless(unit_res.grammar)
     term_res = replaceTerminals(useless_res.grammar)
     bin_res = binarize(term_res.grammar)
     val_res = validateCNF(bin_res.grammar)
+
+    return bin_res.grammar, _build_cnf_payload(
+        eps_res, unit_res, useless_res, term_res, bin_res, val_res
+    )
+
+
+def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
+    """Chạy toàn bộ pipeline chuẩn hóa CFG -> CNF và tạo giải thích tự luận chi tiết."""
+    _, payload = _run_cnf_pipeline_with_grammar(grammar)
+    return payload
+
+
+def _build_cnf_payload(
+    eps_res: Any,
+    unit_res: Any,
+    useless_res: Any,
+    term_res: Any,
+    bin_res: Any,
+    val_res: Any,
+) -> dict[str, Any]:
+    """Đóng gói kết quả từng bước chuyển đổi CFG -> CNF thành payload JSON."""
 
     # --- Chi tiết Bước 1: Loại bỏ ε-production ---
     eps_details: list[str] = []
@@ -554,33 +580,47 @@ def api_cyk():
 
         parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
         if not parsed.success or parsed.grammar is None:
+            error_dicts = [err.to_dict() for err in parsed.errors]
+            err_explanation = explain_cyk_input_error(
+                error_dicts,
+                start_symbol=start_symbol or "S",
+            )
             return (
                 jsonify(
                     {
                         "success": False,
-                        "errors": [err.to_dict() for err in parsed.errors],
+                        "errors": error_dicts,
                         "grammar": None,
+                        "explanation": err_explanation.to_dict(),
+                        "complexity": err_explanation.complexity.to_dict(),
                     }
                 ),
                 400,
             )
 
         if not word_raw.strip():
+            empty_word_errors = [
+                {
+                    "line": 0,
+                    "column": 0,
+                    "code": "EMPTY_WORD",
+                    "content": "",
+                    "message": "Vui lòng nhập chuỗi cần kiểm tra (hoặc nhập ε cho chuỗi rỗng).",
+                    "suggestion": "Nhập chuỗi terminal thuộc Σ, ví dụ: baaba hoặc ε.",
+                }
+            ]
+            err_explanation = explain_cyk_input_error(
+                empty_word_errors,
+                start_symbol=parsed.grammar.start_symbol,
+            )
             return (
                 jsonify(
                     {
                         "success": False,
-                        "errors": [
-                            {
-                                "line": 0,
-                                "column": 0,
-                                "code": "EMPTY_WORD",
-                                "content": "",
-                                "message": "Vui lòng nhập chuỗi cần kiểm tra (hoặc nhập ε cho chuỗi rỗng).",
-                                "suggestion": "Nhập chuỗi terminal thuộc Σ, ví dụ: baaba hoặc ε.",
-                            }
-                        ],
+                        "errors": empty_word_errors,
                         "grammar": parsed.grammar.to_dict(),
+                        "explanation": err_explanation.to_dict(),
+                        "complexity": err_explanation.complexity.to_dict(),
                     }
                 ),
                 400,
@@ -590,20 +630,18 @@ def api_cyk():
         unknown_tokens = [
             tok for tok in word_tokens if tok not in parsed.grammar.terminals
         ]
-        cnf_data = _run_cnf_pipeline(parsed.grammar)
+        cnf_grammar, cnf_data = _run_cnf_pipeline_with_grammar(parsed.grammar)
+        cyk_result = run_cyk(cnf_grammar, word_tokens)
+        explanation = explain_cyk(cyk_result, cnf_grammar)
 
         ready_for_cyk = len(unknown_tokens) == 0 and cnf_data["is_cnf"]
         if unknown_tokens:
             cyk_message = (
                 "Cảnh báo: Chuỗi chứa ký hiệu chưa thuộc tập kết thúc Σ "
-                f"({', '.join(unknown_tokens)}), nên không thể sinh bởi văn phạm. "
-                "Mô-đun hiển thị bảng CYK và kết luận Accepted/Rejected đang được tích hợp."
+                f"({', '.join(unknown_tokens)}). {explanation.summary}"
             )
         else:
-            cyk_message = (
-                "Văn phạm đã được chuẩn hóa sang CNF và chuỗi kiểm tra đã được tách token sẵn sàng. "
-                "Mô-đun hiển thị bảng CYK và kết luận Accepted/Rejected đang được tích hợp."
-            )
+            cyk_message = explanation.summary
 
         return jsonify(
             {
@@ -619,7 +657,12 @@ def api_cyk():
                 "word_tokens": word_tokens,
                 "unknown_word_tokens": unknown_tokens,
                 "ready_for_cyk": ready_for_cyk,
-                "cyk_implemented": False,
+                "cyk_implemented": True,
+                "accepted": cyk_result.accepted,
+                "membership": cyk_result.membership,
+                "cyk": cyk_result.to_dict(),
+                "explanation": explanation.to_dict(),
+                "complexity": explanation.complexity.to_dict(),
                 "cyk_message": cyk_message,
                 **cnf_data,
             }

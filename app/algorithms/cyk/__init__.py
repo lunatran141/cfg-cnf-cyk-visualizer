@@ -13,6 +13,16 @@ from app.algorithms.cyk.initialization import (
     initialize_cyk,
 )
 from app.algorithms.cyk.core import CYKResult, run_cyk, run_cyk_word, runCYK
+from app.algorithms.cyk.explanation import (
+    CYKComplexityStats,
+    CYKExplanation,
+    CYKKeySplit,
+    CYKRejectionReason,
+    compute_cyk_complexity,
+    explain_cyk,
+    explain_cyk_input_error,
+    explainCYK,
+)
 
 __all__ = [
     "CNFRuleIndex",
@@ -27,4 +37,12 @@ __all__ = [
     "run_cyk",
     "run_cyk_word",
     "runCYK",
+    "CYKComplexityStats",
+    "CYKExplanation",
+    "CYKKeySplit",
+    "CYKRejectionReason",
+    "compute_cyk_complexity",
+    "explain_cyk",
+    "explain_cyk_input_error",
+    "explainCYK",
 ]
