@@ -885,8 +885,11 @@ class TestCYKContractsAndDeterminism:
         init_res = initialize_cyk(grammar, tokens)
         full_res = run_cyk(grammar, tokens)
 
+        assert init_res.table.cells == init_res.table.rows
         assert init_res.table.rows[0] == full_res.table.rows[0]
         assert init_res.unknown_tokens == full_res.unknown_tokens
+        assert init_res.traces_for(0, 1, "B") == full_res.traces_for(0, 1, "B")
+        assert init_res.to_dict()["table"]["size"] == 5
 
 
 # Nhóm 7: Kiểm chứng cấu trúc kích thước cho phân tích độ phức tạp R13

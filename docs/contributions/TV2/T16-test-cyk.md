@@ -10,7 +10,7 @@
 | Nhánh GitHub | `feature/T16-test-cyk` |
 | Repository | `cfg-cnf-cyk-visualizer` |
 | Mục báo cáo liên quan | **R20** (*Thiết kế bộ test CYK*), **R13** (*Độ phức tạp và giới hạn CYK*, tổng hợp từ T14 & T16) |
-| Đầu ra | `tests/test_cyk.py`, file đối chiếu JFLAP `evidence/T16/jflap/t16-cyk-classic.jff`, báo cáo `T16-test-cyk.md` |
+| Đầu ra | `tests/test_cyk.py`, `scripts/benchmark_cyk.py`, báo cáo code coverage (`pytest-cov`), file đối chiếu JFLAP `evidence/T16/jflap/t16-cyk-classic.jff`, báo cáo `T16-test-cyk.md` |
 
 ---
 
@@ -70,16 +70,16 @@ File `tests/test_cyk.py` gồm **7 lớp kiểm thử** với tổng cộng **73
 | `TestCFGvsCNFMembershipEquivalence` | So sánh CFG gốc vs CNF | 12 | Kiểm chứng Earley oracle; đối chiếu 8 văn phạm CFG đa dạng (75 cặp chuỗi có chọn lọc) và vét cạn 381 phép kiểm tra độ dài `0..6` trên $\{a,b\}$ | **12/12 PASS** |
 | `TestCYKContractsAndDeterminism` | Hợp đồng API & Bất biến | 21 | Nhận `tuple` & alias `runCYK`, từ chối 8 dạng `tokens` sai kiểu/rỗng, từ chối 4 dạng `word` không phải `str`, từ chối đủ 6 lỗi phi CNF lớn, bất biến đầu vào, determinism 3 lần & JSON, đồng nhất với `initialize_cyk` | **21/21 PASS** |
 | `TestCYKComplexitySanity` | Kiểm chứng hình học & End-to-end | 6 | Tổng số ô bảng luôn đúng $\frac{n(n+1)}{2}$ với $n \in \{0, 1, 5, 10, 20\}$; kiểm chứng vòng tròn `convert_cfg_text → run_cyk_word` | **6/6 PASS** |
-| **Tổng cộng (`tests/test_cyk.py`)** | **Toàn bộ R20** | **73** | **Phủ đủ 100% checklist T16** | **73/73 PASS** |
+| **Tổng cộng (`tests/test_cyk.py`)** | **Toàn bộ R20** | **73** | **Phủ đủ các nhóm kịch bản yêu cầu (code coverage đo riêng ở Mục 7.2)** | **73/73 PASS** |
 
 ### 4.2. Chi tiết các hạng mục kiểm thử trọng tâm (Expected / Actual / Pass–Fail)
 
 | Mã TC | Phân loại | Kịch bản & Input tóm tắt | Kết quả mong đợi (Expected) | Kết quả thực tế (Actual) | Trạng thái |
 |---|---|---|---|---|---|
 | `TC-CYK01` | Hợp lệ | Văn phạm kinh điển (`S→AB\|BC`, `A→BA\|a`, `B→CC\|b`, `C→AB\|a`) với 4 chuỗi thuộc ngôn ngữ (`baaba`, `bab`, `ab`, `ba`) và 7 chuỗi ngoài ngôn ngữ (`""`, `a`, `b`, `aba`, `aab`, `baabb`, `bbbbb`) | 4 chuỗi `Accepted` (tái dựng được chuỗi gốc từ backpointer), 7 chuỗi `Rejected`, thỏa bất biến DP/trace | 11/11 ca khớp chính xác | **PASS** |
-| `TC-CYK02` | Biên (độ dài 1) | `S -> a` với `["a"]` & `["b"]`; `S -> id \| A B` với `"id"`; `S -> A B` với `["a"]` | `a`, `id` → `Accepted` (trace `"terminal"`, `split=None`); `b` và `["a"]` trên `S -> AB` → `Rejected` | Khớp hoàn toàn cả Accepted và Rejected | **PASS** |
+| `TC-CYK02` | Biên (độ dài 1) | `S -> a \| A B`, `A -> a`, `B -> b` với `["a"]` & `["b"]`; và `S -> id` với `"id"` | `["a"]` → `Accepted` (`cell(0,1)={"S","A"}`, tái dựng `("a",)`); `["b"]` → `Rejected` (`cell(0,1)={"B"}`); `"id"` → `Accepted` (`tokens=("id",)`) | Khớp hoàn toàn cả Accepted và Rejected | **PASS** |
 | `TC-CYK03` | Biên (chuỗi rỗng) | Chuỗi `""`, `"   "`, `"ε"`, `"  ε  "` trên 2 CNF: có `S0 -> ε` và không có `ε` | Có `S0 -> ε` → `Accepted`, bảng kích thước `0`; không có `ε` → `Rejected`, bảng kích thước `0` | 4/4 dạng chuỗi rỗng khớp chính xác | **PASS** |
-| `TC-CYK04` | Lỗi token | CNF khai báo `Σ={a, b, d}` (chỉ `a, b` có producer) chạy trên `["a", "x", "d", "x", "d"]` | `Accepted=False`, `tokens_not_in_grammar=("x",)`, `tokens_without_producer=("d",)`, `unknown_tokens` giữ đủ 4 lần xuất hiện theo thứ tự `("x","d","x","d")` | Phân loại đúng cả 3 trường | **PASS** |
+| `TC-CYK04` | Lỗi token | CNF `S -> A A \| a`, `A -> a`, `Σ={a, z}` (`z` thuộc `Σ` nhưng thiếu producer; `x` ngoài `Σ`) chạy trên `["a", "z", "x", "z"]` | `Accepted=False`, `unknown_tokens=("z", "x", "z")`, `tokens_not_in_grammar=("x",)`, `tokens_without_producer=("z", "z")`, `cell(0,1)={"S","A"}`, các ô vị trí `1,2,3` rỗng | Phân loại đúng cả 3 trường và 4 ô cơ sở | **PASS** |
 | `TC-CYK05` | Bảng DP & Trace | Chuỗi `baaba` trên văn phạm kinh điển | Khớp đủ 15/15 ô của 5 hàng DP; `(0,5,"S")` có đủ 2 trace (`split=1: S→BC` và `split=2: S→AB`); `(1,4)` có `S` với `split ∈ {1,3}`, `A` với `{2,3}`, `C` với `{1}` | Khớp toàn bộ bảng và mọi tọa độ `split` tương đối | **PASS** |
 | `TC-CYK06` | Mơ hồ (Catalan) | `S -> S S \| a` với $w = a^n$, $n \in \{1..6\}$ | Ô đỉnh có đúng `n - 1` điểm chia; tổng cây dẫn xuất đọc từ trace bằng $C_{n-1} \in \{1, 1, 2, 5, 14, 42\}$ | 6/6 độ dài khớp chính xác số Catalan | **PASS** |
 | `TC-CYK07` | Mơ hồ cùng split | `S -> A B \| C D`, `A -> a`, `C -> a`, `B -> b`, `D -> b` với `["a", "b"]` | `traces_for(0, 2, "S")` lưu đủ 2 entry cùng `split=1` với `rule_rhs` là `("A","B")` và `("C","D")` | Bảo toàn đủ cả 2 luật tại cùng `split=1` | **PASS** |
@@ -143,32 +143,37 @@ Vì CYK tỷ lệ trực tiếp với kích thước văn phạm CNF (`|V|`, `|P
 - Văn phạm palindrome `G6` tăng từ `(|V|=1, |P|=5)` lên `(|V|=8, |P|=19)` (`3.80×` số luật).
 - Riêng trường hợp có $k$ biến nullable liên tiếp trong cùng một luật (như `S -> A B C D` ở T05), bước `removeEpsilon` có thể làm số luật tăng theo hàm mũ $O(2^k)$ trước khi đưa vào CYK.
 
-### 6.4. Số liệu đo thời gian chạy thực tế theo độ dài `n`
+### 6.4. Số liệu đo thời gian chạy thực tế theo độ dài `n` (tái lập bằng script)
 
-Đo trực tiếp trên cùng máy cục bộ (Windows, Python `3.13.7` trong `.venv`), lấy **trung vị của 5 lần chạy** `run_cyk` trên 3 nhóm văn phạm đại diện:
+Số liệu được đo trực tiếp bằng script [scripts/benchmark_cyk.py](../../../scripts/benchmark_cyk.py) (môi trường Windows 11, Python `3.13.7` trong `.venv`, cấu hình `warmup=1`, `runs=5`, lấy trung vị `statistics.median`):
+
+```powershell
+.venv\Scripts\python.exe scripts/benchmark_cyk.py --warmup 1 --runs 5
+```
 
 | Văn phạm CNF thử nghiệm | Độ dài `n` | Số ô $\frac{n(n+1)}{2}$ | Số `CYKTraceEntry` | Thời gian trung vị (ms) | Tỷ lệ tăng khi gấp đôi `n` |
 |---|---:|---:|---:|---:|---|
-| **Không mơ hồ** `a^k b^k` CNF (`\|V\|=4, \|P\|=5`) | 6 | 21 | 11 | 0.154 | — |
-| | 10 | 55 | 19 | 0.238 | — |
-| | 16 | 136 | 31 | 0.840 | — |
-| | 20 | 210 | 39 | 1.308 | `20 → 40`: **8.04×** (sát $2^3 = 8\times$) |
-| | 30 | 465 | 59 | 4.045 | — |
-| | 40 | 820 | 79 | 10.523 | — |
-| **Biểu thức số học** CNF (`\|V\|=13, \|P\|=22`) | 5 | 15 | 19 | 0.181 | — |
-| | 11 | 66 | 49 | 0.433 | — |
-| | 19 | 190 | 105 | 1.206 | `19 → 39`: **7.47×** (gần $2^3 = 8\times$) |
-| | 29 | 435 | 199 | 5.345 | — |
-| | 39 | 780 | 315 | 9.005 | — |
-| **Mơ hồ dày** `S -> S S \| a` (`\|V\|=1, \|P\|=2`) | 5 | 15 | 25 | 0.103 | — |
-| | 10 | 55 | 175 | 0.551 | `5 → 10`: **5.35×** |
-| | 15 | 120 | 575 | 2.321 | — |
-| | 20 | 210 | 1,350 | 5.473 | `10 → 20`: **9.93×** |
-| | 25 | 325 | 2,625 | 12.102 | — |
-| | 30 | 465 | 4,525 | 24.130 | — |
-| | 40 | 820 | 10,700 | 78.874 | `20 → 40`: **14.41×** (ảnh hưởng `entry not in entries`) |
+| **Không mơ hồ** `a^k b^k` CNF (`\|V\|=4, \|P\|=5`) | 6 | 21 | 11 | 0.080 | — |
+| (`S -> a S b \| a b`, chuỗi $a^{n/2}b^{n/2}$) | 10 | 55 | 19 | 0.189 | — |
+| | 16 | 136 | 31 | 0.544 | — |
+| | 20 | 210 | 39 | 0.890 | `20 → 40`: **7.57×** (sát $2^3 = 8\times$) |
+| | 24 | 300 | 47 | 1.537 | — |
+| | 30 | 465 | 59 | 2.905 | — |
+| | 40 | 820 | 79 | 6.736 | — |
+| **Biểu thức số học** CNF (`\|V\|=13, \|P\|=22`) | 5 | 15 | 19 | 0.130 | — |
+| (`id + num * id + ...`, độ dài `2k - 1`) | 11 | 66 | 49 | 0.340 | — |
+| | 19 | 190 | 105 | 1.168 | `19 → 39`: **6.49×** (gần $2^3 = 8\times$) |
+| | 29 | 435 | 199 | 3.064 | — |
+| | 39 | 780 | 315 | 7.587 | — |
+| **Mơ hồ dày** `S -> S S \| a` (`\|V\|=1, \|P\|=2`) | 5 | 15 | 25 | 0.100 | — |
+| (chuỗi $a^n$) | 10 | 55 | 175 | 0.555 | `5 → 10`: **5.56×** |
+| | 15 | 120 | 575 | 2.196 | — |
+| | 20 | 210 | 1,350 | 5.775 | `10 → 20`: **10.41×** |
+| | 25 | 325 | 2,625 | 14.548 | — |
+| | 30 | 465 | 4,525 | 32.735 | — |
+| | 40 | 820 | 10,700 | 70.979 | `20 → 40`: **12.29×** (ảnh hưởng `entry not in entries`) |
 
-> *Nhận xét từ số liệu thực nghiệm:* Với hai văn phạm thực tế ít mơ hồ (`a^k b^k` và biểu thức số học), khi độ dài chuỗi tăng gấp đôi (`20 → 40` và `19 → 39`), thời gian chạy tăng khoảng `7.5–8.0×`, khớp chặt với lý thuyết $O(n^3)$ và chỉ mất ~`9–10.5 ms` ở $n \approx 40$. Ngược lại, trên văn phạm mơ hồ cực đại `S -> S S | a`, tại `n = 40` tổng số trace vọt lên `10,700` bản ghi và thời gian nhảy `14.41×` (vượt $8\times$) do phép kiểm tra trùng tuyến tính `if entry not in entries:` tại `core.py:126`.
+> *Nhận xét từ số liệu thực nghiệm:* Với hai văn phạm thực tế ít mơ hồ (`a^k b^k` và biểu thức số học), khi độ dài chuỗi tăng gấp đôi (`20 → 40` và `19 → 39`), thời gian chạy tăng khoảng `6.5–7.6×` (sát với lý thuyết $2^3 = 8\times$ của $O(n^3)$) và chỉ mất khoảng `6.7–7.6 ms` ở $n \approx 40$. Ngược lại, trên văn phạm mơ hồ cực đại `S -> S S | a`, tại `n = 40` tổng số trace lên tới `10,700` bản ghi và thời gian nhảy `12.29×` (vượt $8\times$) do phép kiểm tra trùng tuyến tính `if entry not in entries:` tại `core.py:126`. *(Thời gian tuyệt đối dao động nhẹ giữa các lần chạy theo tải CPU, nhưng tỷ lệ tăng trưởng và số lượng `cells` / `traces` là bất biến.)*
 
 ### 6.5. Giới hạn thực tế của CYK và hệ thống hiện tại
 
@@ -216,7 +221,44 @@ Chạy riêng bộ test T16 và toàn dự án trong môi trường ảo `.venv`
 - Nhóm test CYK (`T13 + T14 + T16`): **123 passed / 0 failed** (`0.69s`).
 - Toàn bộ dự án (`pytest`): **681 passed / 0 failed** (`1.20s`), không phát hiện lỗi hồi quy ở bất kỳ task nào từ T01–T15.
 
-### 7.2. Lỗi phát hiện, khoảng trống coverage và lưu ý tích hợp
+### 7.2. Báo cáo độ phủ mã nguồn (Code Coverage — `pytest-cov`)
+
+Đo trực tiếp trên gói `app/algorithms/cyk` bằng `pytest-cov==7.1.0` (`coverage==7.18.0`, đã bổ sung vào `requirements.txt`):
+
+```powershell
+# Coverage theo toàn bộ bộ test thuộc mô-đun CYK (T11 + T13 + T14 + T16 = 147 tests)
+.venv\Scripts\python.exe -m pytest --cov=app.algorithms.cyk --cov-branch --cov-report=term-missing tests/test_cnf_rule_index.py tests/test_cyk_initialization.py tests/test_cyk_core.py tests/test_cyk.py
+
+# Coverage khi chỉ chạy riêng file tests/test_cyk.py (73 tests)
+.venv\Scripts\python.exe -m pytest --cov=app.algorithms.cyk --cov-branch --cov-report=term-missing tests/test_cyk.py
+```
+
+**Bảng 1 — Code coverage trên toàn nhóm test CYK (`T11 + T13 + T14 + T16`, 147 tests):**
+
+| Module (`app/algorithms/cyk/`) | Statements | Miss | Branch | BrPart | Cover (%) | Missing |
+|---|---:|---:|---:|---:|---:|---|
+| `__init__.py` | 4 | 0 | 0 | 0 | **100%** | — |
+| `core.py` | 55 | 0 | 20 | 1 | **99%** | `126->110` |
+| `initialization.py` | 96 | 0 | 26 | 0 | **100%** | — |
+| `rule_index.py` | 38 | 0 | 12 | 0 | **100%** | — |
+| **Tổng (`app/algorithms/cyk`)** | **193** | **0** | **58** | **1** | **99%** | `core.py:126->110` |
+
+- **Statement coverage:** **193 / 193 (100%)**, 0 dòng chưa chạy.
+- **Line + Branch coverage:** **99%**, chỉ còn duy nhất 1 nhánh bán phần `core.py:126->110` (nhánh `False` của `if entry not in entries:`). Nhánh này không bao giờ xảy ra về mặt toán học vì các vòng lặp duyệt tập `set` nên mỗi bộ `(split, left_variable, right_variable, variable)` vốn đã duy nhất — kết quả coverage đồng thời xác nhận trực tiếp nhận xét hiệu năng ở Mục 6.1.
+
+**Bảng 2 — Code coverage khi chỉ chạy riêng `tests/test_cyk.py` (73 tests):**
+
+| Module (`app/algorithms/cyk/`) | Statements | Miss | Branch | BrPart | Cover (%) | Missing |
+|---|---:|---:|---:|---:|---:|---|
+| `__init__.py` | 4 | 0 | 0 | 0 | **100%** | — |
+| `core.py` | 55 | 1 | 20 | 2 | **96%** | `126->110`, `149` |
+| `initialization.py` | 96 | 4 | 26 | 4 | **93%** | `96`, `98`, `100`, `102` |
+| `rule_index.py` | 38 | 4 | 12 | 1 | **90%** | `25`, `31`, `46`, `71` |
+| **Tổng (`tests/test_cyk.py` độc lập)** | **193** | **9** | **58** | **7** | **94%** | — |
+
+*(9 dòng không chạy khi đứng riêng là các kiểm tra lỗi biên tọa độ `CYKTable.cell()` dòng `96, 98, 100, 102` thuộc unit test T13, các alias/export `CNFRuleIndex` dòng `25, 31, 46, 71` thuộc unit test T11 và kiểm tra sai kiểu `Grammar` dòng `149` thuộc T14.)*
+
+### 7.3. Lỗi phát hiện, khoảng trống coverage và lưu ý tích hợp
 
 - **Lỗi mã nguồn sản phẩm (`app/algorithms/cyk/`):** Không phát hiện lỗi đúng đắn (correctness bug) nào trong T11, T13 và T14.
 - **Lỗi kỳ vọng tự phát hiện trong quá trình viết test T16 (đã sửa triệt để):**
@@ -260,7 +302,7 @@ Kết quả đối chiếu trên **JFLAP 7.1** trùng khớp **5/5 chuỗi (100%
 
 1. **Cách chứng minh CFG gốc và CNF sau chuyển đổi có cùng ngôn ngữ trong kiểm thử tự động:** Giải thích cơ chế *Test Oracle* độc lập bằng thuật toán Earley (`earley_accepts`) chạy trực tiếp trên CFG thô (hỗ trợ cả `ε`, đệ quy trái, chu trình đơn vị) rồi đối chiếu với `run_cyk` trên CNF qua 8 văn phạm (75 cặp chọn lọc + 381 phép kiểm tra vét cạn độ dài `0..6`).
 2. **Cách xác minh bảng DP và backpointer đúng mà không phụ thuộc cảm tính:** Trình bày 3 tầng kiểm chứng trong T16: (i) đối chiếu từng ô trong 15/15 ô của `baaba`, (ii) kiểm tra bất biến toàn bảng `_assert_cyk_invariants` kèm tái dựng chuỗi gốc `_reconstruct_yield`, và (iii) kiểm tra số lượng cây dẫn xuất văn phạm mơ hồ $S \to SS \mid a$ khớp chính xác số Catalan $C_{n-1}$.
-3. **Giải thích độ phức tạp và giới hạn CYK (R13):** Phân biệt mô hình sách giáo khoa $O(n^3 |P|)$ và mô hình lập chỉ mục `pairIndex` $O(n^3 \cdot m^2 \cdot k)$, phân tích bộ nhớ bảng $O(n^2 |V|)$ vs `trace` $O(n^3 |V|^3)$, ảnh hưởng của việc phình luật sau CNF và dẫn chứng bảng đo thực tế (vì sao `a^k b^k` tăng `8.04×` còn `S -> SS | a` tăng `14.41×` khi `n` tăng từ `20 → 40`).
+3. **Giải thích độ phức tạp và giới hạn CYK (R13):** Phân biệt mô hình sách giáo khoa $O(n^3 |P|)$ và mô hình lập chỉ mục `pairIndex` $O(n^3 \cdot m^2 \cdot k)$, phân tích bộ nhớ bảng $O(n^2 |V|)$ vs `trace` $O(n^3 |V|^3)$, ảnh hưởng của việc phình luật sau CNF và dẫn chứng bảng đo thực tế từ `scripts/benchmark_cyk.py` (vì sao `a^k b^k` tăng `7.57×` còn `S -> SS | a` tăng `12.29×` khi `n` tăng từ `20 → 40`, và vì sao nhánh `core.py:126->110` là nhánh chết khi đo bằng `pytest-cov`).
 4. **Giải thích quy ước `split` tương đối:** Minh họa bằng ô `(1, 4)` của chuỗi `baaba` (`start = 1 > 0`, `split = 1` chia thành `(1, 1)` và `(2, 3)`).
 
 ---
@@ -279,8 +321,12 @@ Kết quả đối chiếu trên **JFLAP 7.1** trùng khớp **5/5 chuỗi (100%
 
   ![T16 all tests passed](evidence/T16/t16-all-tests-passed.png)
 
-- [ ] Ảnh xác nhận GitHub Actions xanh (`CI / test` và `CI / docker-build`, `docs/contributions/TV2/evidence/T16/t16-ci-green.png`).
-- [ ] Link Pull Request nhánh `feature/T16-test-cyk` vào `develop`.
+- [x] Ảnh chụp báo cáo code coverage thật bằng `pytest-cov` (**147 passed**, **100% statement / 99% line+branch** cho `app/algorithms/cyk`):
+
+  ![T16 CYK code coverage](evidence/T16/t16-coverage.png)
+
+- [x] Xác nhận GitHub Actions xanh (`CI / test` và `CI / docker-build`, run #97 của PR #30): https://github.com/lunatran141/cfg-cnf-cyk-visualizer/pull/30/checks
+- [x] Link Pull Request nhánh `feature/T16-test-cyk` vào `develop` (đã duyệt & merge): https://github.com/lunatran141/cfg-cnf-cyk-visualizer/pull/30
 
 ---
 
