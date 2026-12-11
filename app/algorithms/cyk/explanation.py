@@ -125,6 +125,7 @@ class CYKExplanation:
     top_cell_variables: tuple[str, ...]
     is_ambiguous: bool
     root_derivation_count: int
+    total_derivation_count: int
     summary: str
     primary_splits: tuple[CYKKeySplit, ...]
     rejection_reasons: tuple[CYKRejectionReason, ...]
@@ -141,6 +142,7 @@ class CYKExplanation:
             "top_cell_variables": list(self.top_cell_variables),
             "is_ambiguous": self.is_ambiguous,
             "root_derivation_count": self.root_derivation_count,
+            "total_derivation_count": self.total_derivation_count,
             "summary": self.summary,
             "primary_splits": [item.to_dict() for item in self.primary_splits],
             "rejection_reasons": [item.to_dict() for item in self.rejection_reasons],
@@ -183,7 +185,7 @@ def compute_cyk_complexity(
                 combination_checks += left_size * right_size
 
     trace_entries_count = sum(len(entries) for entries in cyk_result.trace.values())
-    estimated_operations = (n ** 3) * production_count if n > 0 else 1
+    estimated_operations = (n ** 3) * production_count
 
     return CYKComplexityStats(
         n=n,
@@ -235,6 +237,59 @@ def _entry_to_key_split(
         length=entry.length,
         left_substring=tokens[entry.start : entry.start + entry.length],
     )
+
+
+MAX_DERIVATION_COUNT = 1000
+
+
+def _count_derivations(
+    cyk_result: CYKResult,
+    max_count: int = MAX_DERIVATION_COUNT,
+) -> int:
+    """Đếm tổng số cây dẫn xuất từ (0, n, S) có memoization và giới hạn max_count."""
+    if not cyk_result.accepted:
+        return 0
+    n = cyk_result.table.size
+    if n == 0:
+        return 1
+
+    memo: dict[tuple[int, int, str], int] = {}
+
+    def count_for(start: int, length: int, var: str) -> int:
+        key = (start, length, var)
+        if key in memo:
+            return memo[key]
+
+        entries = cyk_result.traces_for(start, length, var)
+        if not entries:
+            memo[key] = 0
+            return 0
+
+        total = 0
+        for entry in entries:
+            if entry.source == "terminal":
+                total += 1
+            elif (
+                entry.source == "binary"
+                and entry.split is not None
+                and entry.left_variable is not None
+                and entry.right_variable is not None
+            ):
+                left_cnt = count_for(start, entry.split, entry.left_variable)
+                right_cnt = count_for(
+                    start + entry.split,
+                    length - entry.split,
+                    entry.right_variable,
+                )
+                total += left_cnt * right_cnt
+            if total >= max_count:
+                total = max_count
+                break
+
+        memo[key] = total
+        return total
+
+    return count_for(0, n, cyk_result.start_symbol)
 
 
 def _detect_ambiguity(cyk_result: CYKResult) -> bool:
@@ -454,6 +509,7 @@ def explain_cyk(
         primary_splits = _build_accepted_splits(cyk_result)
         is_ambiguous = _detect_ambiguity(cyk_result)
         root_count = len(primary_splits)
+        total_count = _count_derivations(cyk_result)
 
         if n == 0:
             summary = (
@@ -468,11 +524,25 @@ def explain_cyk(
             )
         else:
             first_split = primary_splits[0]
-            ambiguity_note = (
-                f" Văn phạm có tính mơ hồ (tìm thấy {root_count} cách sinh tại ô đích hoặc nhánh con)."
-                if is_ambiguous
-                else ""
-            )
+            if is_ambiguous:
+                count_label = (
+                    f"≥ {MAX_DERIVATION_COUNT}"
+                    if total_count >= MAX_DERIVATION_COUNT
+                    else str(total_count)
+                )
+                if root_count > 1:
+                    ambiguity_note = (
+                        f" Văn phạm có tính mơ hồ ({root_count} cách tách tại ô đích, "
+                        f"tổng {count_label} cây dẫn xuất)."
+                    )
+                else:
+                    ambiguity_note = (
+                        f" Văn phạm có tính mơ hồ ở nhánh con (1 cách tách tại ô đích, "
+                        f"tổng {count_label} cây dẫn xuất)."
+                    )
+            else:
+                ambiguity_note = ""
+
             summary = (
                 f"Chuỗi độ dài n = {n} được CHẤP NHẬN (Accepted) vì '{start_symbol}' ∈ T[0, {n}]. "
                 f"Luật/điểm chia chính: {first_split.rule} tại split = {first_split.split} "
@@ -489,6 +559,7 @@ def explain_cyk(
             top_cell_variables=top_vars,
             is_ambiguous=is_ambiguous,
             root_derivation_count=root_count,
+            total_derivation_count=total_count,
             summary=summary,
             primary_splits=primary_splits,
             rejection_reasons=(),
@@ -508,6 +579,7 @@ def explain_cyk(
         top_cell_variables=top_vars,
         is_ambiguous=False,
         root_derivation_count=0,
+        total_derivation_count=0,
         summary=summary,
         primary_splits=(),
         rejection_reasons=rejection_reasons,
@@ -550,6 +622,7 @@ def explain_cyk_input_error(
         top_cell_variables=(),
         is_ambiguous=False,
         root_derivation_count=0,
+        total_derivation_count=0,
         summary=reason.message,
         primary_splits=(),
         rejection_reasons=(reason,),

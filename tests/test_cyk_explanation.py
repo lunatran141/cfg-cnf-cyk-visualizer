@@ -93,6 +93,7 @@ def test_explain_cyk_empty_string_accepted_and_rejected() -> None:
     assert acc_exp.accepted is True
     assert acc_exp.complexity.n == 0
     assert acc_exp.complexity.table_cells == 0
+    assert acc_exp.complexity.estimated_operations == 0
     assert acc_exp.primary_splits[0].source == "epsilon"
     assert acc_exp.primary_splits[0].rule == "S -> ε"
 
@@ -101,6 +102,7 @@ def test_explain_cyk_empty_string_accepted_and_rejected() -> None:
 
     rej_exp = explain_cyk(run_cyk(g_no_eps, []), g_no_eps)
     assert rej_exp.accepted is False
+    assert rej_exp.complexity.estimated_operations == 0
     assert rej_exp.rejection_reasons[0].code == "EMPTY_STRING_NOT_ACCEPTED"
 
 
@@ -163,9 +165,29 @@ def test_explain_cyk_ambiguous_grammar_detection() -> None:
     assert exp.accepted is True
     assert exp.is_ambiguous is True
     assert exp.root_derivation_count == 2
+    assert exp.total_derivation_count == 2
     assert len(exp.primary_splits) == 2
     splits = {item.split for item in exp.primary_splits}
     assert splits == {1, 2}
+
+
+def test_explain_cyk_ambiguity_only_in_child_subtree() -> None:
+    """Mơ hồ chỉ nằm ở nhánh con: ô gốc có 1 trace, nhánh con có 2 cách sinh."""
+    g = Grammar(variables={"S", "A", "B"}, terminals={"a", "b"}, start_symbol="S")
+    g.add_production("S", ("A", "B"))
+    g.add_production("A", ("A", "A"))
+    g.add_production("A", ("a",))
+    g.add_production("B", ("b",))
+
+    cyk_res = run_cyk_word(g, "aaab")
+    exp = explain_cyk(cyk_res, g)
+
+    assert exp.accepted is True
+    assert exp.is_ambiguous is True
+    assert exp.root_derivation_count == 1
+    assert exp.total_derivation_count == 2
+    assert "ở nhánh con" in exp.summary
+    assert "tổng 2 cây dẫn xuất" in exp.summary
 
 
 def test_explain_cyk_unknown_terminal_and_no_producer() -> None:
@@ -287,3 +309,21 @@ def test_api_cyk_contract_accepted_rejected_ambiguous_and_errors(
     assert r_err.status_code == 400
     assert d_err["success"] is False
     assert d_err["explanation"]["rejection_reasons"][0]["code"] == "INPUT_ERROR"
+
+    # 5. Non-JSON payload and oversized payload also return explanation & complexity
+    r_non_json = client.post("/api/cyk", data="S -> a", content_type="text/plain")
+    d_non_json = r_non_json.get_json()
+    assert r_non_json.status_code == 400
+    assert d_non_json["errors"][0]["code"] == "INVALID_JSON"
+    assert d_non_json["explanation"]["rejection_reasons"][0]["code"] == "INPUT_ERROR"
+    assert d_non_json["complexity"]["n"] == 0
+
+    r_large = client.post(
+        "/api/cyk",
+        json={"grammar": "S -> a", "start_symbol": "S", "word": "a" * 10_001},
+    )
+    d_large = r_large.get_json()
+    assert r_large.status_code == 413
+    assert d_large["errors"][0]["code"] == "PAYLOAD_TOO_LARGE"
+    assert d_large["explanation"]["rejection_reasons"][0]["code"] == "INPUT_ERROR"
+    assert d_large["complexity"]["n"] == 0
