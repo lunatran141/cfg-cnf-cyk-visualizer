@@ -14,6 +14,7 @@ from app.algorithms.cnf import (
     validateCNF,
 )
 from app.algorithms.cyk import (
+    build_parse_tree,
     explain_cyk,
     explain_cyk_input_error,
     run_cyk,
@@ -679,6 +680,7 @@ def api_cyk():
         cnf_grammar, cnf_data = _run_cnf_pipeline_with_grammar(parsed.grammar)
         cyk_result = run_cyk(cnf_grammar, word_tokens)
         explanation = explain_cyk(cyk_result, cnf_grammar)
+        parse_tree = build_parse_tree(cyk_result)
 
         ready_for_cyk = len(unknown_tokens) == 0 and cnf_data["is_cnf"]
         if unknown_tokens:
@@ -707,6 +709,7 @@ def api_cyk():
                 "accepted": cyk_result.accepted,
                 "membership": cyk_result.membership,
                 "cyk": cyk_result.to_dict(),
+                "parse_tree": parse_tree.to_dict() if parse_tree is not None else None,
                 "explanation": explanation.to_dict(),
                 "complexity": explanation.complexity.to_dict(),
                 "cyk_message": cyk_message,

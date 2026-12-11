@@ -8,31 +8,51 @@ from app.algorithms.cyk.core import CYKResult
 
 @dataclass
 class ParseTreeNode:
-    """Một nút trong cây dẫn xuất, với các con theo thứ tự trái sang phải."""
+    """Nút cây và thông tin truy vết phục vụ giao diện T19."""
 
     symbol: str
     children: list["ParseTreeNode"] = field(default_factory=list)
+    start: int | None = None
+    length: int | None = None
+    split: int | None = None
+    rule_rhs: tuple[str, ...] | None = None
+    source: str | None = None
+    left_cell: dict[str, Any] | None = None
+    right_cell: dict[str, Any] | None = None
+    alternatives_count: int = 0
 
     @property
     def is_leaf(self) -> bool:
-        """Nút không có con là nút lá."""
         return not self.children
 
     def to_dict(self) -> dict[str, Any]:
-        """Chuyển toàn bộ cây con thành dữ liệu tương thích JSON."""
         return {
             "symbol": self.symbol,
             "children": [child.to_dict() for child in self.children],
+            "start": self.start,
+            "length": self.length,
+            "split": self.split,
+            "rule_lhs": self.symbol if self.rule_rhs is not None else None,
+            "rule_rhs": list(self.rule_rhs) if self.rule_rhs is not None else None,
+            "source": self.source,
+            "left_cell": dict(self.left_cell) if self.left_cell is not None else None,
+            "right_cell": dict(self.right_cell) if self.right_cell is not None else None,
+            "is_leaf": self.is_leaf,
+            "alternatives_count": self.alternatives_count,
         }
 
     def terminal_yield(self) -> list[str]:
-        """Đọc các lá từ trái sang phải, bỏ lá epsilon."""
-        if self.is_leaf:
-            return [] if self.symbol == "ε" else [self.symbol]
-
         tokens: list[str] = []
-        for child in self.children:
-            tokens.extend(child.terminal_yield())
+
+        def collect(node: "ParseTreeNode") -> None:
+            if node.is_leaf:
+                if node.symbol != "ε":
+                    tokens.append(node.symbol)
+                return
+            for child in node.children:
+                collect(child)
+
+        collect(self)
         return tokens
 
 
@@ -63,7 +83,11 @@ def build_parse_tree(result: CYKResult) -> ParseTreeNode | None:
     if n == 0:
         return ParseTreeNode(
             symbol=start_symbol,
-            children=[ParseTreeNode("ε")],
+            children=[ParseTreeNode("ε", length=0, source="token")],
+            length=0,
+            rule_rhs=(),
+            source="epsilon",
+            alternatives_count=1,
         )
 
     def build(i: int, j: int, variable: str) -> ParseTreeNode:
@@ -100,13 +124,18 @@ def build_parse_tree(result: CYKResult) -> ParseTreeNode | None:
             if (
                 length != 1
                 or entry.rule_rhs != (terminal,)
-                or (entry.token is not None and entry.token != terminal)
+                or entry.token != terminal
             ):
                 raise ValueError("Backpointer terminal không hợp lệ.")
 
             return ParseTreeNode(
                 symbol=variable,
-                children=[ParseTreeNode(terminal)],
+                children=[ParseTreeNode(terminal, start=start, length=1, source="token")],
+                start=start,
+                length=length,
+                rule_rhs=entry.rule_rhs,
+                source=entry.source,
+                alternatives_count=len(entries),
             )
 
         # Trường hợp đệ quy: A -> B C.
@@ -135,6 +164,18 @@ def build_parse_tree(result: CYKResult) -> ParseTreeNode | None:
             return ParseTreeNode(
                 symbol=variable,
                 children=[left_tree, right_tree],
+                start=start,
+                length=length,
+                split=split,
+                rule_rhs=entry.rule_rhs,
+                source=entry.source,
+                left_cell={"start": start, "length": split, "variable": left_variable},
+                right_cell={
+                    "start": start + split,
+                    "length": length - split,
+                    "variable": right_variable,
+                },
+                alternatives_count=len(entries),
             )
 
         raise ValueError(
