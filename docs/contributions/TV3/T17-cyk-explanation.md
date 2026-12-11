@@ -143,6 +143,13 @@ Kết quả chạy thực tế:
 # 690 passed in 1.29s
 ```
 
+### Ảnh minh chứng kiểm thử
+- Thư mục ảnh minh chứng: `docs/contributions/TV3/evidence/T17/`
+
+![T17 tests 9 passed](evidence/T17/01-t17-tests-9-passed.png)
+
+![All tests 690 passed](evidence/T17/02-all-tests-690-passed.png)
+
 ---
 
 ## 6. Chuẩn bị bảo vệ (Oral Defense Q&A)
