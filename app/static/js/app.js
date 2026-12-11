@@ -517,9 +517,9 @@ function showSuccessResult(data, mode) {
     }
 
     if (mode === "cyk") {
-        window.ParseTreeView.render(data);
+        window.ParseTreeView?.render(data);
     } else {
-        window.ParseTreeView.reset();
+        window.ParseTreeView?.reset();
     }
 }
 

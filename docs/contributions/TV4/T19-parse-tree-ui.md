@@ -387,43 +387,204 @@ Nhập grammar, ký hiệu bắt đầu và chuỗi, sau đó chọn **Chạy CY
 | Màn hình 390px | Kiểm tra tại viewport 390 × 844; không tràn ngang toàn trang, inspector nằm dưới cây. Vừa khung về 34%, vẫn chọn node và cuộn đọc nội dung được | Đạt |
 | Demo kinh điển và biểu thức | Ví dụ baaba và id + id * id đều Accepted; có cây CNF, production, tọa độ và thông tin truy vết trong inspector | Đạt |
 
-## 10. Ảnh minh chứng
+## 10. Ảnh minh chứng và mục đích sử dụng
 
-Giữ nguyên tên và thư mục ảnh thực tế đang có trong repository.
+Thư mục `docs/contributions/TV4/evidence/T19/` lưu 28 ảnh:
+3 ảnh kiểm thử tự động và 25 ảnh chụp giao diện.
 
-Các ảnh bổ sung về input, thống kê và chuyển CNF được lưu cùng từng bộ demo.
+Các ảnh được sử dụng để:
 
-### 10.1. Accepted và grammar mơ hồ
+- Đối chiếu dữ liệu nhập với kết quả hiển thị.
+- Minh chứng giao diện cây, explanation và inspector của T19.
+- Ghi nhận việc tích hợp với các chức năng CFG/CNF có sẵn.
+- Cung cấp tư liệu cho báo cáo tổng hợp và slide bảo vệ.
 
-![Accepted, 3 lựa chọn gốc và tổng 5 cây](<evidence/T19/Grammar mơ hồ/ảnh 2.png>)
+Ảnh CFG/CNF là minh chứng bổ sung cho luồng tích hợp, không được tính là
+chức năng chuyển đổi CNF do T19 triển khai.
 
-![Cây T18 chọn cho chuỗi aaaa](<evidence/T19/Grammar mơ hồ/ảnh 4.png>)
+Các ảnh dưới đây ghi nhận phiên bản T19 ban đầu. Nếu giao diện đã đổi
+nhãn hoặc bổ sung xử lý phòng thủ, các ảnh này vẫn được giữ để đối chiếu;
+cần ảnh hoặc kết quả kiểm tra mới để minh chứng riêng cho bản sửa đó.
 
-![Inspector và các backpointer tại gốc](<evidence/T19/Grammar mơ hồ/ảnh 5.png>)
+### 10.1. Tổng hợp các bộ ảnh
 
-### 10.2. Epsilon
+| Bộ ảnh | Số ảnh | Mục đích chính |
+| --- | ---: | --- |
+| Kiểm thử tự động | 3 | Ghi nhận kết quả pytest T19, test JavaScript và kiểm thử toàn dự án |
+| Grammar mơ hồ | 7 | Minh chứng Accepted, cảnh báo mơ hồ, cây được chọn và backpointer |
+| Grammar epsilon — Accepted | 6 | Minh chứng chuỗi rỗng được chấp nhận và cây epsilon không có ô DP giả |
+| Grammar epsilon — Rejected | 5 | Minh chứng chuỗi aab bị từ chối và giao diện không hiển thị cây |
+| Grammar dạng cây sâu | 7 | Minh chứng cây 20 token, khung cuộn và inspector của node sâu |
+| Tổng | **28** | Giữ đầy đủ ảnh để đối chiếu và sử dụng trong báo cáo/slide |
 
-![Cây S0 sinh epsilon và inspector không có ô DP giả](<evidence/T19/Grammar epsilon (accepted)/ảnh 3.png>)
+Tên thư mục `Grammar epsilon (rejected)` chỉ bộ ảnh dùng grammar có luật
+epsilon. Chuỗi bị từ chối trong bộ ảnh này là `aab`, không phải chuỗi rỗng.
 
-### 10.3. Rejected
+### 10.2. Minh chứng kiểm thử tự động
 
-![Rejected và nguyên nhân từ backend](<evidence/T19/Grammar epsilon (rejected)/ảnh 2.png>)
+| Ảnh | Nội dung quan sát | Dùng để minh chứng |
+| --- | --- | --- |
+| [01-t19-tests-20-passed.png](evidence/T19/01-t19-tests-20-passed.png) | Hai lệnh kiểm tra cú pháp JavaScript và 20 ca pytest T19 đạt | Template, tài nguyên và contract API phục vụ UI T19; có ca gọi bộ test Node.js |
+| [02-t19-javascript-tests-6-passed.png](evidence/T19/02-t19-javascript-tests-6-passed.png) | 6 test JavaScript đạt, không fail và không skip | Metadata, liên kết trace, hình học layout, epsilon, cây lệch 200 token và nhãn dài |
+| [03-all-tests-757-passed.png](evidence/T19/03-all-tests-757-passed.png) | Toàn bộ pytest đạt 757 ca | Bộ kiểm thử hiện có của dự án không phát hiện hồi quy tại lần chạy được chụp |
 
-![Rejected không có cây và vô hiệu toolbar](<evidence/T19/Grammar epsilon (rejected)/ảnh 3.png>)
+Một ca trong 20 test pytest gọi bộ 6 test Node.js. Không cộng thành
+26 test pytest riêng của T19.
 
-### 10.4. Cây sâu và chọn node
+Các ảnh terminal không thay thế kiểm tra tương tác trực tiếp trong
+trình duyệt và không phải báo cáo coverage JavaScript.
 
-![Cây 20 token với zoom và khung cuộn](<evidence/T19/Grammar dạng cây sâu/ảnh 3.png>)
+![Kiểm tra cú pháp JavaScript và 20 ca pytest T19 đạt](evidence/T19/01-t19-tests-20-passed.png)
 
-![Chọn node B tại ô start 18 length 2 và đối chiếu production cùng hai ô con](<evidence/T19/Grammar dạng cây sâu/deep-node-inspector.png>)
+![Sáu test JavaScript đạt, không fail và không skip](evidence/T19/02-t19-javascript-tests-6-passed.png)
 
-### 10.5. Kiểm thử tự động
+![Toàn bộ dự án đạt 757 test pytest](evidence/T19/03-all-tests-757-passed.png)
 
-![Kiểm thử T19: 20 passed](evidence/T19/01-t19-tests-20-passed.png)
+### 10.3. Grammar mơ hồ — Accepted, cây và backpointer
 
-![JavaScript: 6 pass, 0 fail, 0 skipped](evidence/T19/02-t19-javascript-tests-6-passed.png)
+Đầu vào:
 
-![Toàn dự án: 757 passed](evidence/T19/03-all-tests-757-passed.png)
+```text
+S -> SS | a
+```
+
+Ký hiệu bắt đầu: `S`.
+
+Chuỗi kiểm tra: `aaaa`.
+
+| Ảnh | Nội dung quan sát | Mục đích sử dụng |
+| --- | --- | --- |
+| [ảnh 1.png](<evidence/T19/Grammar mơ hồ/ảnh 1.png>) | Grammar, ký hiệu bắt đầu và chuỗi aaaa | Ghi nhận đầu vào để tái hiện ca kiểm tra |
+| [ảnh 2.png](<evidence/T19/Grammar mơ hồ/ảnh 2.png>) | Accepted, badge Mơ hồ, 3 lựa chọn tại gốc và tổng 5 cây | Minh chứng UI hiển thị kết luận và thông tin mơ hồ từ T17 |
+| [ảnh 3.png](<evidence/T19/Grammar mơ hồ/ảnh 3.png>) | Các split 1, 2, 3; hai đoạn nguồn và bảng thống kê | Minh chứng phần luật/điểm chia và complexity được trình bày trên giao diện |
+| [ảnh 4.png](<evidence/T19/Grammar mơ hồ/ảnh 4.png>) | Một cây có bốn lá a; các node nhiều backpointer được phân biệt màu | Minh chứng render một cây do T18 chọn và chú giải trạng thái node |
+| [ảnh 5.png](<evidence/T19/Grammar mơ hồ/ảnh 5.png>) | Inspector gốc S tại T[0, 4], production S → S S, split 1 và danh sách backpointer | Minh chứng liên kết node với production, tọa độ và các lựa chọn truy vết |
+| [ảnh 6.png](<evidence/T19/Grammar mơ hồ/ảnh 6.png>) | Văn phạm đã phân tích và bốn token a | Đối chiếu dữ liệu đầu vào đã được parser xử lý với dữ liệu hiển thị |
+| [ảnh 7.png](<evidence/T19/Grammar mơ hồ/ảnh 7.png>) | Các bước CNF giữ nguyên grammar S → S S hoặc a | Minh chứng bổ sung rằng phần hiển thị CFG/CNF có sẵn vẫn được giữ trong luồng tích hợp |
+
+Số 3 là số lựa chọn trực tiếp tại gốc. Số 5 là tổng số cây đầy đủ do
+backend cung cấp. UI không tự đếm lại hai giá trị này.
+
+Ảnh inspector có tiêu đề danh sách gồm 3 backpointer; ảnh luật/điểm chia
+thể hiện riêng cả ba split.
+
+![Accepted và cảnh báo mơ hồ với 3 lựa chọn gốc, tổng 5 cây](<evidence/T19/Grammar mơ hồ/ảnh 2.png>)
+
+![Một cây được T18 chọn cho chuỗi aaaa](<evidence/T19/Grammar mơ hồ/ảnh 4.png>)
+
+![Inspector gốc S và thông tin backpointer](<evidence/T19/Grammar mơ hồ/ảnh 5.png>)
+
+### 10.4. Grammar có epsilon — Chuỗi rỗng được chấp nhận
+
+Đầu vào:
+
+```text
+S -> a S b | ε
+```
+
+Ký hiệu bắt đầu: `S`.
+
+Chuỗi kiểm tra: `ε`.
+
+| Ảnh | Nội dung quan sát | Mục đích sử dụng |
+| --- | --- | --- |
+| [ảnh 1.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 1.png>) | Grammar có luật epsilon và ô chuỗi nhập ε | Ghi nhận đầu vào của ca chuỗi rỗng |
+| [ảnh 2.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 2.png>) | Accepted, ký hiệu bắt đầu CNF S0, một cây và thống kê n = 0 | Minh chứng explanation và complexity cho trường hợp chuỗi rỗng |
+| [ảnh 3.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 3.png>) | Cây S0 → ε; inspector source epsilon, không có ô DP, split và ô con để trống | Minh chứng trực tiếp cách T19 render cây epsilon và xử lý tọa độ đặc biệt |
+| [ảnh 4.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 4.png>) | Chuỗi được nhận diện có độ dài 0; phần loại epsilon và luật đơn vị | Đối chiếu đầu vào rỗng với quá trình tạo ký hiệu bắt đầu CNF mới |
+| [ảnh 5.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 5.png>) | Các bước loại ký hiệu vô ích và thay terminal trong luật dài | Minh chứng bổ sung cho việc giữ phần hiển thị chuyển CNF có sẵn |
+| [ảnh 6.png](<evidence/T19/Grammar epsilon (accepted)/ảnh 6.png>) | Nhị phân hóa và grammar CNF cuối cùng có S0 → ε | Đối chiếu nguồn production của cây epsilon với grammar CNF dùng cho CYK |
+
+Ký hiệu bắt đầu của grammar gốc là S; sau chuyển CNF, backend sử dụng
+S0 trong ca này. T19 hiển thị cây và ký hiệu do backend cung cấp.
+
+![Cây epsilon và inspector không gán ô DP giả](<evidence/T19/Grammar epsilon (accepted)/ảnh 3.png>)
+
+### 10.5. Grammar có epsilon — Chuỗi aab bị từ chối
+
+Đầu vào:
+
+```text
+S -> a S b | ε
+```
+
+Ký hiệu bắt đầu: `S`.
+
+Chuỗi kiểm tra: `aab`.
+
+| Ảnh | Nội dung quan sát | Mục đích sử dụng |
+| --- | --- | --- |
+| [ảnh 1.png](<evidence/T19/Grammar epsilon (rejected)/ảnh 1.png>) | Grammar và chuỗi aab | Ghi nhận đầu vào để tái hiện ca Rejected |
+| [ảnh 2.png](<evidence/T19/Grammar epsilon (rejected)/ảnh 2.png>) | Rejected, nguyên nhân NO_VALID_COMBINATION, ô đích rỗng và tổng số cây bằng 0 | Minh chứng UI hiển thị kết luận, nguyên nhân và thống kê từ T17 |
+| [ảnh 3.png](<evidence/T19/Grammar epsilon (rejected)/ảnh 3.png>) | Thông báo không có cây, toolbar zoom bị vô hiệu; bên dưới vẫn có thông tin grammar/chuỗi | Minh chứng trạng thái cây khi Rejected và luồng hiển thị dữ liệu đầu vào |
+| [ảnh 4.png](<evidence/T19/Grammar epsilon (rejected)/ảnh 4.png>) | Các bước chuyển CNF từ grammar ban đầu | Minh chứng bổ sung rằng chuỗi được xét trong luồng CFG → CNF → CYK |
+| [ảnh 5.png](<evidence/T19/Grammar epsilon (rejected)/ảnh 5.png>) | Bước nhị phân hóa và grammar CNF cuối cùng | Đối chiếu grammar CNF dùng trong lần chạy Rejected |
+
+Ở phiên bản được chụp, mã nguyên nhân được hiển thị trực tiếp.
+Nếu đã bổ sung nhãn tiếng Việt, mã gốc có thể được giữ trong tooltip.
+
+Ảnh không có cây chứng minh trạng thái Rejected đang hiển thị; riêng ảnh
+này không chứng minh đầy đủ thao tác reset hoặc ngăn phản hồi đến muộn.
+Các thao tác đó được ghi nhận riêng tại mục 9.3.
+
+![Kết luận Rejected và nguyên nhân do T17 cung cấp](<evidence/T19/Grammar epsilon (rejected)/ảnh 2.png>)
+
+![Rejected không có cây và toolbar zoom bị vô hiệu](<evidence/T19/Grammar epsilon (rejected)/ảnh 3.png>)
+
+### 10.6. Cây sâu — Chuỗi 20 token và chọn node bên trong
+
+Đầu vào:
+
+```text
+S -> AB
+A -> a
+B -> AB | b
+```
+
+Ký hiệu bắt đầu: `S`.
+
+Chuỗi kiểm tra gồm 19 ký tự `a`, sau đó là `b`, tổng cộng 20 token.
+
+| Ảnh | Nội dung quan sát | Mục đích sử dụng |
+| --- | --- | --- |
+| [ảnh 1.png](<evidence/T19/Grammar dạng cây sâu/ảnh 1.png>) | Grammar tạo cây lệch và chuỗi kiểm tra | Ghi nhận đầu vào để tái hiện ca cây sâu |
+| [ảnh 2.png](<evidence/T19/Grammar dạng cây sâu/ảnh 2.png>) | Accepted, n = 20, một cây và bảng complexity | Minh chứng explanation và thống kê cho chuỗi dài hơn các ví dụ nhỏ |
+| [ảnh 3.png](<evidence/T19/Grammar dạng cây sâu/ảnh 3.png>) | Cây lệch ở mức zoom 95%, có thanh cuộn ngang/dọc | Minh chứng bố trí cây sâu trong viewport có giới hạn kích thước |
+| [ảnh 4.png](<evidence/T19/Grammar dạng cây sâu/ảnh 4.png>) | Inspector gốc S tại T[0, 20], đoạn [1, 20], luật S → A B và hai ô con | Minh chứng metadata của node gốc và quy đổi chỉ số theo slide |
+| [ảnh 5.png](<evidence/T19/Grammar dạng cây sâu/ảnh 5.png>) | Parser nhận diện 20 token; các phần CFG/CNF tiếp tục hiển thị | Đối chiếu độ dài chuỗi và ghi nhận phần giao diện tích hợp có sẵn |
+| [ảnh 6.png](<evidence/T19/Grammar dạng cây sâu/ảnh 6.png>) | Grammar CNF cuối cùng giữ nguyên các luật | Đối chiếu các production xuất hiện trên cây với grammar CNF |
+| [deep-node-inspector.png](<evidence/T19/Grammar dạng cây sâu/deep-node-inspector.png>) | Node B tại T[18, 2], đoạn [19, 20], chuỗi con ab, luật B → A B và hai ô con | Minh chứng chọn node sâu và cập nhật inspector theo node được chọn |
+
+Tại node B sinh ab:
+
+```text
+Ô CYK: T[18, 2]
+Đoạn theo slide: [19, 20]
+Production: B → A B
+split: 1
+Ô trái: T[18, 1] · A
+Ô phải: T[19, 1] · B
+```
+
+Ảnh cây sâu ghi nhận trạng thái zoom và thanh cuộn. Việc thử riêng các
+nút tăng, giảm và Vừa khung được ghi tại mục 9.3.
+
+![Cây sâu với mức zoom 95% và thanh cuộn ngang/dọc](<evidence/T19/Grammar dạng cây sâu/ảnh 3.png>)
+
+![Inspector của node B tại T18,2 sau khi chọn node sâu](<evidence/T19/Grammar dạng cây sâu/deep-node-inspector.png>)
+
+### 10.7. Phạm vi sử dụng minh chứng
+
+- Dùng ảnh input để trình bày điều kiện của từng ca demo.
+- Dùng ảnh explanation để đối chiếu kết luận và lý do từ T17.
+- Dùng ảnh cây và inspector để minh chứng phần UI của T19.
+- Dùng ảnh CFG/CNF làm bối cảnh pipeline và tư liệu bổ sung khi bảo vệ.
+- Dùng ba ảnh terminal để ghi nhận kết quả kiểm thử tại máy.
+- Kết quả thao tác bàn phím, màn hình 390px, reset và request đến muộn
+  được ghi tại mục 9.3; không suy ra các kết quả này chỉ từ ảnh cây tĩnh.
+- Bộ ảnh hiện tại không chứng minh riêng hai tình huống phòng thủ:
+  viewport chưa có chiều rộng hợp lệ và node bị thiếu tọa độ.
+  Nếu báo cáo bản sửa bổ sung, cần ghi kết quả kiểm tra riêng cho hai ca này.
 
 ## 11. Nội dung chuẩn bị bảo vệ
 
@@ -467,9 +628,11 @@ requestVersion kiểm tra phản hồi sau các bước bất đồng bộ, trá
 
 Các thao tác tại mục 9.3 đã được kiểm tra trực tiếp trên Chrome và đạt trong các trường hợp đã thử.
 
-## 12. Tài liệu tham khảo 
+## 12. Tài liệu tham khảo
 
 - Đặc tả T19 trong bảng phân công của nhóm.
 - [T18 — Backpointer và parse tree](T18-backpointer.md): cấu trúc cây, metadata truy vết và quy đổi chỉ số theo slide.
 - Mã nguồn T17 trong repository: explanation model/API và complexity được cung cấp qua `POST /api/cyk`.
-- Bài giảng `Chuong4_FCG.pdf`: cơ sở cây dẫn xuất, CNF và CYK.
+- Sipser, M. (2013). *Introduction to the Theory of Computation*
+  (3rd ed.). Cengage Learning. ISBN 9781133187790.
+  [Thông tin từ nhà xuất bản](https://www.cengage.com/c/introduction-to-the-theory-of-computation-3e-sipser/9781133187790).

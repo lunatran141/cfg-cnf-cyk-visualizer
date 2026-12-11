@@ -2,6 +2,16 @@
 
 (function (host) {
     const NS = "http://www.w3.org/2000/svg";
+    const REJECTION_REASON_LABELS = {
+        INPUT_ERROR: "Dữ liệu đầu vào chưa hợp lệ",
+        EMPTY_STRING_NOT_ACCEPTED: "Văn phạm không sinh chuỗi rỗng",
+        UNKNOWN_TERMINAL: "Ký hiệu không thuộc bảng chữ cái",
+        NO_TERMINAL_PRODUCER: "Ký hiệu không có luật sinh",
+        EMPTY_BASE_CELL: "Ô cơ sở không có biến",
+        NO_VALID_COMBINATION: "Không có cách kết hợp hợp lệ",
+        START_SYMBOL_MISSING: "Ô đích thiếu ký hiệu bắt đầu",
+        REJECTED: "Không thể dẫn xuất chuỗi",
+    };
     const key = (start, length, symbol) => JSON.stringify([start, length, symbol]);
     const rhsText = (rhs) => Array.isArray(rhs) ? (rhs.length ? rhs.join(" ") : "ε") : "—";
     const production = (node) => node.rule_rhs === null || node.rule_rhs === undefined
@@ -103,10 +113,10 @@
         fact(facts, "Ký hiệu bắt đầu", model.start_symbol);
         fact(facts, "Biến tại ô đích", (model.top_cell_variables || []).join(", ") || "∅");
         fact(facts, "Lựa chọn trực tiếp tại gốc", model.root_derivation_count);
-        fact(facts, "Tổng số cây (backend)", model.total_derivation_count);
+        fact(facts, "Tổng số cây dẫn xuất", model.total_derivation_count);
         details.append(facts);
         if (model.is_ambiguous === true) {
-            details.append(el("p", "Văn phạm mơ hồ: đang hiển thị một cây do backend chọn. " +
+            details.append(el("p", "Văn phạm mơ hồ: đang hiển thị một cây do hệ thống chọn. " +
                 "Chọn nút có viền vàng để xem các backpointer được cung cấp.", "t19-callout"));
         }
         const reasons = model.accepted === false ? model.rejection_reasons || [] : [];
@@ -114,7 +124,10 @@
             const list = el("ul", undefined, "t19-reasons");
             reasons.forEach(reason => {
                 const item = el("li");
-                item.append(el("strong", reason.code), el("p", reason.message));
+                const label = el("strong",
+                    REJECTION_REASON_LABELS[reason.code] || "Không thể dẫn xuất chuỗi");
+                label.title = reason.code || "";
+                item.append(label, el("p", reason.message));
                 list.append(item);
             });
             details.append(list);
@@ -164,10 +177,14 @@
         }
     }
     function fit() {
-        if (state.scene) {
-            setZoom(Math.min(1, ($("parse-tree-viewport").clientWidth - 24) / state.scene.width));
-            $("parse-tree-viewport").scrollTo(0, 0);
-        }
+        if (!state.scene) return;
+
+        const viewport = $("parse-tree-viewport");
+        const available = viewport.clientWidth - 24;
+        if (available <= 0) return;
+
+        setZoom(Math.min(1, available / state.scene.width));
+        viewport.scrollTo(0, 0);
     }
 
     function selectNode(id) {
@@ -187,12 +204,19 @@
         inspector.replaceChildren(el("h4", "Nút đang chọn: " + node.raw.symbol));
         const values = el("dl", undefined, "t19-facts");
         const raw = node.raw;
+        const hasPosition = Number.isInteger(raw.start) && raw.start >= 0 &&
+            Number.isInteger(raw.length) && raw.length > 0;
+        const isEpsilon = raw.start == null && raw.length === 0;
+
         fact(values, "Nguồn", raw.source);
-        fact(values, "Ô CYK (start, length)", raw.start === null ? "Không có ô DP cho ε" : cellText(raw));
-        fact(values, "Đoạn [i, j] theo slide", raw.start === null ? "Chuỗi rỗng" :
-            "[" + (raw.start + 1) + ", " + (raw.start + raw.length) + "]");
-        fact(values, "Chuỗi con", raw.length === 0 ? "ε" :
-            scene.tokens.slice(raw.start, raw.start + raw.length).join(" "));
+        fact(values, "Ô CYK (start, length)", hasPosition ? cellText(raw) :
+            isEpsilon ? "Không có ô DP cho ε" : "Chưa có tọa độ CYK");
+        fact(values, "Đoạn [i, j] theo slide", hasPosition ?
+            "[" + (raw.start + 1) + ", " + (raw.start + raw.length) + "]" :
+            isEpsilon ? "Chuỗi rỗng" : "Chưa có thông tin đoạn");
+        fact(values, "Chuỗi con", isEpsilon ? "ε" : hasPosition ?
+            scene.tokens.slice(raw.start, raw.start + raw.length).join(" ") :
+            "Chưa có dữ liệu chuỗi con");
         fact(values, "Production được chọn", production(raw));
         if (raw.source === "token" && node.parent) {
             fact(values, "Production ở nút cha", production(node.parent.raw));
@@ -205,7 +229,7 @@
         if (node.entries.length) {
             const box = el("details", undefined, "t19-alternatives");
             box.open = node.entries.length > 1;
-            box.append(el("summary", "Backpointer trong API (" + node.entries.length + ")"));
+            box.append(el("summary", "Danh sách backpointer (" + node.entries.length + ")"));
             const list = el("ul");
             node.entries.forEach(entry => {
                 const chosen = entry === node.selectedEntry;
