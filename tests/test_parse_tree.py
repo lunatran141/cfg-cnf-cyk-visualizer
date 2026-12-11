@@ -49,10 +49,11 @@ def test_single_terminal_tree():
     tree = buildParseTree(result)
 
     assert tree is not None
-    assert tree.to_dict() == {
-        "symbol": "S",
-        "children": [{"symbol": "a", "children": []}],
-    }
+    data = tree.to_dict()
+    assert data["symbol"] == "S"
+    assert len(data["children"]) == 1
+    assert data["children"][0]["symbol"] == "a"
+    assert data["children"][0]["children"] == []
     assert tree.terminal_yield() == ["a"]
     assert_valid_tree(tree, grammar)
 
@@ -231,12 +232,13 @@ def test_invalid_binary_split_raises_error(bad_split):
         buildParseTree(result)
 
 
-def test_invalid_terminal_token_raises_error():
+@pytest.mark.parametrize("bad_token", ["b", None])
+def test_invalid_terminal_token_raises_error(bad_token):
     _, result = make_result("S -> a", "a")
 
     key = (0, 1, "S")
     entry = result.trace[key][0]
-    result.trace[key] = [replace(entry, token="b")]
+    result.trace[key] = [replace(entry, token=bad_token)]
 
     with pytest.raises(ValueError, match="terminal"):
         buildParseTree(result)
@@ -251,3 +253,22 @@ def test_alias_and_json_serialization():
     assert buildParseTree is build_parse_tree
     assert isinstance(tree, ParseTreeNode)
     assert json.loads(json.dumps(tree.to_dict())) == tree.to_dict()
+
+def test_leaf_yield_mismatch_raises_error(monkeypatch):
+    """Giả lập lỗi thu thập lá để kiểm tra nhánh bảo vệ cuối."""
+    _, result = make_result("S -> a", "a")
+
+    def incorrect_yield(self):
+        return ["b"]
+
+    monkeypatch.setattr(
+        ParseTreeNode,
+        "terminal_yield",
+        incorrect_yield,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Chuỗi lá của cây không khớp",
+    ):
+        buildParseTree(result)
