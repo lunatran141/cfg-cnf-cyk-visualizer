@@ -561,12 +561,45 @@ def api_cnf():
         )
 
 
+def _cyk_json_error(
+    status_code: int,
+    code: str,
+    message: str,
+    suggestion: str = "",
+    start_symbol: str = "S",
+):
+    """Trả về lỗi JSON cho /api/cyk kèm đầy đủ explanation và complexity."""
+    errors = [
+        {
+            "line": 0,
+            "column": 0,
+            "code": code,
+            "content": "",
+            "message": message,
+            "suggestion": suggestion,
+        }
+    ]
+    err_explanation = explain_cyk_input_error(errors, start_symbol=start_symbol)
+    return (
+        jsonify(
+            {
+                "success": False,
+                "errors": errors,
+                "grammar": None,
+                "explanation": err_explanation.to_dict(),
+                "complexity": err_explanation.complexity.to_dict(),
+            }
+        ),
+        status_code,
+    )
+
+
 @main_bp.post("/api/cyk")
 def api_cyk():
-    """Kiểm tra đầu vào, chuẩn hóa CNF và chuẩn bị dữ liệu cho thuật toán CYK."""
+    """Chuyển đổi CNF, chạy CYK và trả về dữ liệu giải thích + độ phức tạp (T17)."""
     try:
         if not request.is_json:
-            return _json_error(
+            return _cyk_json_error(
                 400,
                 "INVALID_JSON",
                 "Yêu cầu phải có định dạng JSON (Content-Type: application/json).",
@@ -574,9 +607,22 @@ def api_cyk():
             )
 
         grammar_text, start_symbol, word_raw = _extract_payload()
-        limit_error = _check_payload_limits(grammar_text, word_raw)
-        if limit_error is not None:
-            return limit_error
+        if len(grammar_text) > MAX_GRAMMAR_LENGTH:
+            return _cyk_json_error(
+                413,
+                "PAYLOAD_TOO_LARGE",
+                f"Văn phạm CFG vượt quá giới hạn cho phép ({MAX_GRAMMAR_LENGTH:,} ký tự).",
+                "Rút gọn văn phạm trước khi gửi lại.",
+                start_symbol=start_symbol or "S",
+            )
+        if len(word_raw) > MAX_WORD_LENGTH:
+            return _cyk_json_error(
+                413,
+                "PAYLOAD_TOO_LARGE",
+                f"Chuỗi kiểm tra vượt quá giới hạn cho phép ({MAX_WORD_LENGTH:,} ký tự).",
+                "Rút gọn chuỗi kiểm tra trước khi gửi lại.",
+                start_symbol=start_symbol or "S",
+            )
 
         parsed = parseGrammar(grammar_text, start_symbol=start_symbol)
         if not parsed.success or parsed.grammar is None:

@@ -51,6 +51,7 @@ Khi hợp lệ (HTTP `200`):
     "top_cell_variables": ["A", "C", "S"],
     "is_ambiguous": true,
     "root_derivation_count": 2,
+    "total_derivation_count": 2,
     "summary": "Chuỗi độ dài n = 5 được CHẤP NHẬN (Accepted)...",
     "primary_splits": [
       {
@@ -114,7 +115,7 @@ Với chuỗi đầu vào độ dài $n$ và văn phạm CNF $G = (V, \Sigma, P,
 - **Tổng số điểm chia (`split_evaluations`):** $\sum_{\ell=2}^{n} (n - \ell + 1)(\ell - 1) = \frac{n(n^2 - 1)}{6}$.
 - **Số phép kết hợp thực tế (`combination_checks`):**
   $$\sum_{\ell=2}^{n} \sum_{i=0}^{n-\ell} \sum_{k=1}^{\ell-1} |T[i, k]| \cdot |T[i+k, \ell-k]|$$
-- **Ước lượng độ phức tạp lý thuyết:** Thời gian $O(n^3 \cdot |P|)$ (`estimated_operations` $= n^3 \cdot |P|$ khi $n > 0$), bộ nhớ $O(n^2 \cdot |V|)$.
+- **Ước lượng độ phức tạp lý thuyết:** Thời gian $O(n^3 \cdot |P|)$ (`estimated_operations` $= n^3 \cdot |P|$, bằng $0$ khi $n = 0$), bộ nhớ $O(n^2 \cdot |V|)$.
 
 ---
 
@@ -128,19 +129,20 @@ Bộ kiểm thử được đặt tại [`tests/test_cyk_explanation.py`](../../
 | 2 | `test_explain_cyk_empty_string_accepted_and_rejected` | Chuỗi rỗng `ε` ($n=0$) có và không có $S \to \varepsilon$ | PASSED |
 | 3 | `test_explain_cyk_classic_accepted_key_splits_and_complexity` | Chuỗi `baaba` ($n=5$): kiểm tra `primary_splits` và `complexity` | PASSED |
 | 4 | `test_explain_cyk_long_string_complexity_formulas` | Chuỗi dài $n=12$: kiểm chứng công thức số ô, split, phép kết hợp | PASSED |
-| 5 | `test_explain_cyk_ambiguous_grammar_detection` | Grammar mơ hồ `S -> S S \| a` với `aaa`: `is_ambiguous=True` | PASSED |
-| 6 | `test_explain_cyk_unknown_terminal_and_no_producer` | Terminal lạ ngoài $\Sigma$ và token không có luật sinh | PASSED |
-| 7 | `test_explain_cyk_rejected_no_valid_combination` | Hàng cơ sở đầy đủ nhưng ô đích rỗng (`NO_VALID_COMBINATION`) | PASSED |
-| 8 | `test_explain_cyk_input_error_model_and_type_validation` | `explain_cyk_input_error`, JSON serialization và `TypeError` | PASSED |
-| 9 | `test_api_cyk_contract_accepted_rejected_ambiguous_and_errors` | API contract `POST /api/cyk` cho Accepted, Rejected, Ambiguous, Error | PASSED |
+| 5 | `test_explain_cyk_ambiguous_grammar_detection` | Grammar mơ hồ `S -> S S \| a` với `aaa`: `is_ambiguous=True`, `total_derivation_count=2` | PASSED |
+| 6 | `test_explain_cyk_ambiguity_only_in_child_subtree` | Mơ hồ chỉ nằm ở nhánh con (`root_derivation_count=1`, `total_derivation_count=2`) | PASSED |
+| 7 | `test_explain_cyk_unknown_terminal_and_no_producer` | Terminal lạ ngoài $\Sigma$ và token không có luật sinh | PASSED |
+| 8 | `test_explain_cyk_rejected_no_valid_combination` | Hàng cơ sở đầy đủ nhưng ô đích rỗng (`NO_VALID_COMBINATION`) | PASSED |
+| 9 | `test_explain_cyk_input_error_model_and_type_validation` | `explain_cyk_input_error`, JSON serialization và `TypeError` | PASSED |
+| 10 | `test_api_cyk_contract_accepted_rejected_ambiguous_and_errors` | API contract `POST /api/cyk` cho Accepted, Rejected, Ambiguous, Error, non-JSON, 413 | PASSED |
 
 Kết quả chạy thực tế:
 ```powershell
-.\.venv\Scripts\pytest.exe tests/test_cyk_explanation.py tests/test_input_ui.py -v
-# 26 passed in 0.51s
+.\.venv\Scripts\pytest.exe tests/test_cyk_explanation.py -v
+# 10 passed
 
 .\.venv\Scripts\pytest.exe -q
-# 690 passed in 1.29s
+# 691 passed (trước bổ sung test nhánh con: 690 passed in 2.29s như ảnh minh chứng)
 ```
 
 ### Ảnh minh chứng kiểm thử
