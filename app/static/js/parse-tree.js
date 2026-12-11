@@ -1,0 +1,316 @@
+"use strict";
+
+(function (host) {
+    const NS = "http://www.w3.org/2000/svg";
+    const key = (start, length, symbol) => JSON.stringify([start, length, symbol]);
+    const rhsText = (rhs) => Array.isArray(rhs) ? (rhs.length ? rhs.join(" ") : "ε") : "—";
+    const production = (node) => node.rule_rhs === null || node.rule_rhs === undefined
+        ? "Không có luật tại nút lá"
+        : (node.rule_lhs || node.symbol) + " → " + rhsText(node.rule_rhs);
+
+    function cellText(cell) {
+        if (!cell) return "—";
+        const start = Array.isArray(cell) ? cell[0] : cell.start;
+        const length = Array.isArray(cell) ? cell[1] : cell.length;
+        return "T[" + start + ", " + length + "]" +
+            (!Array.isArray(cell) && cell.variable ? " · " + cell.variable : "");
+    }
+
+    function annotateTreeWithTraces(tree, cyk = {}) {
+        if (!tree) return null;
+        const trace = new Map((cyk.trace || []).map(item =>
+            [key(item.start, item.length, item.variable), item.entries || []]));
+        const nodes = [];
+        const stack = [{ raw: tree, parent: null, depth: 0 }];
+        while (stack.length) {
+            const item = stack.pop();
+            const raw = item.raw;
+            const node = { ...item, id: "tree-node-" + nodes.length, children: [] };
+            node.entries = raw.source === "binary" || raw.source === "terminal"
+                ? trace.get(key(raw.start, raw.length, raw.symbol)) || [] : [];
+            node.selectedEntry = node.entries.find(entry =>
+                entry.source === raw.source && entry.split === raw.split &&
+                JSON.stringify(entry.rule_rhs) === JSON.stringify(raw.rule_rhs));
+            // Terminal trace split có thể null; vẫn dùng metadata T18 làm nguồn chính.
+            nodes.push(node);
+            if (item.parent) item.parent.children.push(node);
+            const children = raw.children || [];
+            for (let i = children.length - 1; i >= 0; i -= 1) {
+                stack.push({ raw: children[i], parent: node, depth: item.depth + 1 });
+            }
+        }
+        return { nodes, tokens: cyk.table?.tokens || [], trace };
+    }
+
+    function layoutTree(scene) {
+        if (!scene) return null;
+        const widest = Math.max(...scene.nodes.map(n => Math.min(22, Array.from(n.raw.symbol).length)));
+        const nodeWidth = Math.max(68, widest * 9 + 30);
+        const step = nodeWidth + 36;
+        let leaf = 0;
+        let depth = 0;
+        for (const node of scene.nodes) {
+            node.y = 42 + node.depth * 88;
+            depth = Math.max(depth, node.depth);
+            if (!node.children.length) node.x = 40 + nodeWidth / 2 + leaf++ * step;
+        }
+        for (let i = scene.nodes.length - 1; i >= 0; i -= 1) {
+            const node = scene.nodes[i];
+            if (node.children.length) {
+                node.x = (node.children[0].x + node.children[node.children.length - 1].x) / 2;
+            }
+        }
+        return { ...scene, nodeWidth,
+            width: Math.max(240, leaf * step + 44),
+            height: 88 * depth + 92,
+            edges: scene.nodes.flatMap(parent => parent.children.map(child => ({ parent, child }))) };
+    }
+
+    const state = { scene: null, zoom: 1 };
+    const $ = (id) => document.getElementById(id);
+    function el(tag, text, className) {
+        const element = document.createElement(tag);
+        if (text !== undefined) element.textContent = String(text);
+        if (className) element.className = className;
+        return element;
+    }
+    function svgEl(tag, attrs = {}) {
+        const element = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, String(value)));
+        return element;
+    }
+    function fact(list, name, value) {
+        list.append(el("dt", name), el("dd", value === null || value === undefined ? "—" : value));
+    }
+
+    function renderExplanation(data) {
+        const model = data.explanation || {};
+        const card = $("cyk-card");
+        card.hidden = false;
+        card.classList.remove("is-pending", "is-warning", "is-accepted", "is-rejected");
+        if (typeof model.accepted === "boolean") {
+            card.classList.add(model.accepted ? "is-accepted" : "is-rejected");
+        }
+        const badge = $("cyk-membership-badge");
+        badge.textContent = model.membership || data.membership || "Chưa có kết luận";
+        badge.className = "t19-badge " + (model.accepted === true ? "accepted" :
+            model.accepted === false ? "rejected" : "");
+        $("cyk-ambiguity-badge").hidden = model.is_ambiguous !== true;
+        $("cyk-status-message").textContent = model.summary || data.cyk_message || "";
+        const details = $("cyk-explanation-details");
+        details.replaceChildren();
+        const facts = el("dl", undefined, "t19-facts");
+        fact(facts, "Ký hiệu bắt đầu", model.start_symbol);
+        fact(facts, "Biến tại ô đích", (model.top_cell_variables || []).join(", ") || "∅");
+        fact(facts, "Lựa chọn trực tiếp tại gốc", model.root_derivation_count);
+        fact(facts, "Tổng số cây (backend)", model.total_derivation_count);
+        details.append(facts);
+        if (model.is_ambiguous === true) {
+            details.append(el("p", "Văn phạm mơ hồ: đang hiển thị một cây do backend chọn. " +
+                "Chọn nút có viền vàng để xem các backpointer được cung cấp.", "t19-callout"));
+        }
+        const reasons = model.accepted === false ? model.rejection_reasons || [] : [];
+        if (reasons.length) {
+            const list = el("ul", undefined, "t19-reasons");
+            reasons.forEach(reason => {
+                const item = el("li");
+                item.append(el("strong", reason.code), el("p", reason.message));
+                list.append(item);
+            });
+            details.append(list);
+        }
+        if ((model.primary_splits || []).length) {
+            const box = el("details", undefined, "t19-splits");
+            box.append(el("summary", "Luật và điểm chia tại ô đích"));
+            const list = el("ul");
+            model.primary_splits.forEach(split => {
+                const item = el("li");
+                item.append(el("strong", split.rule || production({
+                    symbol: split.variable, rule_rhs: split.rule_rhs
+                })));
+                if (split.source === "binary") {
+                    item.append(el("p", "split = " + split.split + " · Trái: " +
+                        cellText(split.left_cell) + " → " + rhsText(split.left_substring) +
+                        " · Phải: " + cellText(split.right_cell) + " → " +
+                        rhsText(split.right_substring)));
+                }
+                list.append(item);
+            });
+            box.append(list);
+            details.append(box);
+        }
+        const complexity = data.complexity || model.complexity || {};
+        const stats = $("cyk-complexity-box");
+        stats.replaceChildren();
+        [
+            ["Số token", "n"], ["Số luật", "production_count"], ["Số biến", "variable_count"],
+            ["Số terminal", "terminal_count"], ["Số ô", "table_cells"],
+            ["Ô khác rỗng", "non_empty_cells"], ["Điểm chia đã thử", "split_evaluations"],
+            ["Phép kết hợp", "combination_checks"], ["Backpointer", "trace_entries_count"],
+            ["Phép toán ước lượng", "estimated_operations"],
+            ["Thời gian lý thuyết", "theoretical_time"], ["Bộ nhớ lý thuyết", "theoretical_space"]
+        ].forEach(([name, field]) => fact(stats, name, complexity[field]));
+    }
+
+    function setZoom(value) {
+        state.zoom = Math.max(0.25, Math.min(1.8, value));
+        $("tree-zoom-label").textContent = Math.round(state.zoom * 100) + "%";
+        $("tree-zoom-out").disabled = !state.scene || state.zoom <= 0.25;
+        $("tree-zoom-in").disabled = !state.scene || state.zoom >= 1.8;
+        $("tree-zoom-reset").disabled = !state.scene;
+        if (state.scene) {
+            $("parse-tree-svg").style.width = Math.round(state.scene.width * state.zoom) + "px";
+            $("parse-tree-svg").style.height = Math.round(state.scene.height * state.zoom) + "px";
+        }
+    }
+    function fit() {
+        if (state.scene) {
+            setZoom(Math.min(1, ($("parse-tree-viewport").clientWidth - 24) / state.scene.width));
+            $("parse-tree-viewport").scrollTo(0, 0);
+        }
+    }
+
+    function selectNode(id) {
+        const scene = state.scene;
+        if (!scene) return;
+        const node = scene.nodes.find(item => item.id === id);
+        if (!node) return;
+        $("parse-tree-svg").querySelectorAll("[data-node-id]").forEach(group => {
+            const selected = group.dataset.nodeId === id;
+            group.classList.toggle("is-selected", selected);
+            group.setAttribute("aria-pressed", String(selected));
+        });
+        $("parse-tree-svg").querySelectorAll("[data-parent]").forEach(edge => {
+            edge.classList.toggle("is-selected", edge.dataset.parent === id);
+        });
+        const inspector = $("parse-tree-inspector");
+        inspector.replaceChildren(el("h4", "Nút đang chọn: " + node.raw.symbol));
+        const values = el("dl", undefined, "t19-facts");
+        const raw = node.raw;
+        fact(values, "Nguồn", raw.source);
+        fact(values, "Ô CYK (start, length)", raw.start === null ? "Không có ô DP cho ε" : cellText(raw));
+        fact(values, "Đoạn [i, j] theo slide", raw.start === null ? "Chuỗi rỗng" :
+            "[" + (raw.start + 1) + ", " + (raw.start + raw.length) + "]");
+        fact(values, "Chuỗi con", raw.length === 0 ? "ε" :
+            scene.tokens.slice(raw.start, raw.start + raw.length).join(" "));
+        fact(values, "Production được chọn", production(raw));
+        if (raw.source === "token" && node.parent) {
+            fact(values, "Production ở nút cha", production(node.parent.raw));
+        }
+        fact(values, "split (độ dài trái)", raw.split);
+        fact(values, "Ô trái", cellText(raw.left_cell));
+        fact(values, "Ô phải", cellText(raw.right_cell));
+        fact(values, "Lựa chọn trực tiếp", raw.alternatives_count);
+        inspector.append(values);
+        if (node.entries.length) {
+            const box = el("details", undefined, "t19-alternatives");
+            box.open = node.entries.length > 1;
+            box.append(el("summary", "Backpointer trong API (" + node.entries.length + ")"));
+            const list = el("ul");
+            node.entries.forEach(entry => {
+                const chosen = entry === node.selectedEntry;
+                const item = el("li", (chosen ? "Đang dùng: " : "Lựa chọn khác: ") +
+                    entry.variable + " → " + rhsText(entry.rule_rhs) +
+                    (entry.source === "binary" ? " · split = " + entry.split +
+                        " · " + cellText([entry.start, entry.split]) +
+                        " / " + cellText([entry.start + entry.split, entry.length - entry.split]) : ""));
+                if (chosen) item.className = "t19-chosen";
+                list.append(item);
+            });
+            box.append(list);
+            inspector.append(box);
+        }
+    }
+
+    function renderTreeSvg(scene) {
+        const svg = $("parse-tree-svg");
+        svg.replaceChildren();
+        svg.setAttribute("viewBox", "0 0 " + scene.width + " " + scene.height);
+        svg.setAttribute("aria-label", "Cây dẫn xuất CNF; chọn nút để xem production và backpointer");
+        const edgeLayer = svgEl("g", { "aria-hidden": "true" });
+        scene.edges.forEach(({ parent, child }) => {
+            edgeLayer.append(svgEl("path", {
+                d: "M " + parent.x + " " + (parent.y + 19) + " L " + child.x + " " + (child.y - 19),
+                class: "tree-edge", "data-parent": parent.id
+            }));
+        });
+        svg.append(edgeLayer);
+        scene.nodes.forEach(node => {
+            const raw = node.raw;
+            const group = svgEl("g", {
+                transform: "translate(" + node.x + "," + node.y + ")",
+                class: "tree-node" + (!node.parent ? " is-root" : "") +
+                    (raw.is_leaf ? " is-leaf" : "") +
+                    (raw.alternatives_count > 1 ? " is-ambiguous" : ""),
+                role: "button", tabindex: "0", "aria-pressed": "false",
+                "aria-label": raw.symbol + " · " + production(raw), "data-node-id": node.id
+            });
+            const title = svgEl("title");
+            title.textContent = raw.symbol + " · " + production(raw);
+            group.append(title, svgEl("rect", {
+                x: -scene.nodeWidth / 2, y: -19, width: scene.nodeWidth, height: 38, rx: 10
+            }));
+            const text = svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" });
+            const chars = Array.from(raw.symbol);
+            text.textContent = chars.length > 22 ? chars.slice(0, 21).join("") + "…" : raw.symbol;
+            group.append(text);
+            group.addEventListener("click", () => selectNode(node.id));
+            group.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectNode(node.id);
+                }
+            });
+            svg.append(group);
+        });
+        selectNode(scene.nodes[0].id);
+        setZoom(1);
+        requestAnimationFrame(() => { if (state.scene === scene) fit(); });
+    }
+
+    function reset() {
+        state.scene = null;
+        $("parse-tree-svg").replaceChildren();
+        $("parse-tree-svg").removeAttribute("viewBox");
+        $("parse-tree-svg").style.width = "";
+        $("parse-tree-svg").style.height = "";
+        $("parse-tree-inspector").replaceChildren();
+        $("parse-tree-card").hidden = true;
+        $("parse-tree-layout").hidden = true;
+        $("parse-tree-empty").hidden = true;
+        $("parse-tree-empty").textContent = "";
+        $("cyk-card").hidden = true;
+        $("cyk-membership-badge").textContent = "";
+        $("cyk-ambiguity-badge").hidden = true;
+        $("cyk-status-message").textContent = "";
+        $("cyk-explanation-details").replaceChildren();
+        $("cyk-complexity-box").replaceChildren();
+        $("parse-tree-viewport").scrollTo(0, 0);
+        setZoom(1);
+    }
+    function render(data) {
+        reset();
+        renderExplanation(data);
+        $("parse-tree-card").hidden = false;
+        if (!data.parse_tree) {
+            $("parse-tree-empty").hidden = false;
+            $("parse-tree-empty").textContent = data.explanation?.accepted === false
+                ? "Không có cây phân tích cho chuỗi bị từ chối. Xem nguyên nhân ở phần giải thích."
+                : "Phản hồi chưa có dữ liệu cây phân tích.";
+            return;
+        }
+        $("parse-tree-layout").hidden = false;
+        state.scene = layoutTree(annotateTreeWithTraces(data.parse_tree, data.cyk));
+        renderTreeSvg(state.scene);
+    }
+
+    const api = { render, renderExplanation, reset, selectNode,
+        annotateTreeWithTraces, layoutTree, fit, setZoom };
+    if (typeof document !== "undefined") {
+        host.ParseTreeView = api;
+        $("tree-zoom-out").addEventListener("click", () => setZoom(state.zoom - 0.1));
+        $("tree-zoom-in").addEventListener("click", () => setZoom(state.zoom + 0.1));
+        $("tree-zoom-reset").addEventListener("click", fit);
+    }
+    if (typeof module !== "undefined") module.exports = { annotateTreeWithTraces, layoutTree };
+})(typeof window !== "undefined" ? window : {});
