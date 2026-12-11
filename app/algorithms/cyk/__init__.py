@@ -23,6 +23,11 @@ from app.algorithms.cyk.explanation import (
     explain_cyk_input_error,
     explainCYK,
 )
+from app.algorithms.cyk.parse_tree import (
+    ParseTreeNode,
+    build_parse_tree,
+    buildParseTree,
+)
 
 __all__ = [
     "CNFRuleIndex",
@@ -45,4 +50,7 @@ __all__ = [
     "explain_cyk",
     "explain_cyk_input_error",
     "explainCYK",
+    "ParseTreeNode",
+    "build_parse_tree",
+    "buildParseTree",
 ]
