@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Văn phạm CNF kinh điển đối chiếu CYK cho T16 (TV2) -->
+<!-- S -> AB | BC ; A -> BA | a ; B -> CC | b ; C -> AB | a -->
+<structure>
+    <type>grammar</type>
+    <production>
+        <left>S</left>
+        <right>AB</right>
+    </production>
+    <production>
+        <left>S</left>
+        <right>BC</right>
+    </production>
+    <production>
+        <left>A</left>
+        <right>BA</right>
+    </production>
+    <production>
+        <left>A</left>
+        <right>a</right>
+    </production>
+    <production>
+        <left>B</left>
+        <right>CC</right>
+    </production>
+    <production>
+        <left>B</left>
+        <right>b</right>
+    </production>
+    <production>
+        <left>C</left>
+        <right>AB</right>
+    </production>
+    <production>
+        <left>C</left>
+        <right>a</right>
+    </production>
+</structure>
