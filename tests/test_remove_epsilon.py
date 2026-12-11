@@ -213,23 +213,36 @@ def test_generate_fresh_start_avoids_collision() -> None:
     assert tokens[0].value == "S2"
 
 
-def test_add_fresh_start_when_start_nullable() -> None:
-    """Tạo S0 mới khi S sinh được ε mà không sửa Grammar gốc."""
+def test_add_fresh_start_when_start_nullable_only_not_needed() -> None:
+    """Theo Hopcroft, S sinh ε nhưng KHÔNG ở vế phải -> không cần tạo S0."""
     grammar = _parse_valid("S -> a | ε")
     snapshot = copy.deepcopy(grammar)
 
     updated, created, reason = addFreshStart(grammar)
 
-    assert created is True
-    assert reason is not None
-    assert updated.start_symbol == "S0"
-    assert ("S",) in updated.get_productions("S0")
+    assert created is False
+    assert reason is None
+    assert updated.start_symbol == "S"
+    assert updated.to_dict() == snapshot.to_dict()
     assert grammar.to_dict() == snapshot.to_dict()
 
 
-def test_add_fresh_start_when_start_on_rhs() -> None:
-    """Tạo S0 mới khi S xuất hiện ở vế phải dù không sinh ε."""
+def test_add_fresh_start_when_start_on_rhs_only_not_needed() -> None:
+    """Theo Hopcroft, S ở vế phải nhưng KHÔNG sinh ε -> không cần tạo S0."""
     grammar = _parse_valid("S -> aS | a")
+
+    updated, created, reason = addFreshStart(grammar)
+
+    assert created is False
+    assert reason is None
+    assert updated.start_symbol == "S"
+    assert updated.to_dict() == grammar.to_dict()
+
+
+def test_add_fresh_start_when_start_nullable_and_on_rhs() -> None:
+    """Theo Hopcroft, chỉ tạo S0 khi S VỪA sinh ε VỪA xuất hiện ở vế phải."""
+    grammar = _parse_valid("S -> aS | ε")
+    snapshot = copy.deepcopy(grammar)
 
     updated, created, reason = addFreshStart(grammar)
 
@@ -237,6 +250,7 @@ def test_add_fresh_start_when_start_on_rhs() -> None:
     assert reason is not None and "vế phải" in reason
     assert updated.start_symbol == "S0"
     assert ("S",) in updated.get_productions("S0")
+    assert grammar.to_dict() == snapshot.to_dict()
 
 
 def test_add_fresh_start_not_needed() -> None:
@@ -285,14 +299,13 @@ def test_remove_epsilon_textbook_example_5_10() -> None:
     result = removeEpsilon(grammar)
 
     assert result.nullable_variables == {"A", "B", "S"}
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions == {
-        "S0": {("S",), EPSILON},
-        "S": {("A", "B"), ("A",), ("B",)},
+        "S": {("A", "B"), ("A",), ("B",), EPSILON},
         "A": {("a", "A"), ("a",)},
         "B": {("b", "B"), ("b",)},
     }
-    assert result.log.fresh_start_created is True
+    assert result.log.fresh_start_created is False
     assert result.log.preserves_epsilon is True
     _assert_epsilon_postconditions(grammar, result)
 
@@ -336,14 +349,16 @@ def test_remove_epsilon_multiple_consecutive_nullables_deduplication() -> None:
     result = removeEpsilon(grammar)
 
     assert result.nullable_variables == {"A", "S"}
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions["S"] == {
         ("A", "A", "A"),
         ("A", "A"),
         ("A",),
+        EPSILON,
     }
-    assert result.grammar.productions["S0"] == {("S",), EPSILON}
     assert result.grammar.productions["A"] == {("a",)}
+    assert result.log.fresh_start_created is False
+    assert result.log.preserves_epsilon is True
 
     # Đảm bảo không ghi log added_rules trùng cho S -> AA hay S -> A.
     added_pairs = [(c.lhs, c.rhs) for c in result.log.added_rules]
@@ -386,10 +401,11 @@ def test_remove_epsilon_indirect_multi_level() -> None:
     result = removeEpsilon(grammar)
 
     assert result.nullable_variables == {"S", "A", "B", "C", "D", "E"}
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions["B"] == {("D", "E"), ("D",), ("E",)}
-    assert result.grammar.productions["S"] == {("A", "B"), ("A",), ("B",)}
-    assert result.grammar.productions["S0"] == {("S",), EPSILON}
+    assert result.grammar.productions["S"] == {("A", "B"), ("A",), ("B",), EPSILON}
+    assert result.log.fresh_start_created is False
+    assert result.log.preserves_epsilon is True
     _assert_epsilon_postconditions(grammar, result)
 
 
@@ -452,43 +468,46 @@ def test_remove_epsilon_start_nullable_and_on_rhs() -> None:
 
 
 def test_remove_epsilon_start_not_nullable_but_on_rhs() -> None:
-    """S không sinh ε nhưng xuất hiện ở RHS -> tạo S0 nhưng KHÔNG giữ S0 -> ε."""
+    """Theo Hopcroft, S không sinh ε nhưng xuất hiện ở RHS -> giữ nguyên S, không tạo S0."""
     grammar = _parse_valid("S -> aS | a")
 
     result = removeEpsilon(grammar)
 
     assert result.nullable_variables == set()
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions == {
-        "S0": {("S",)},
         "S": {("a", "S"), ("a",)},
     }
-    assert result.log.fresh_start_created is True
+    assert result.log.fresh_start_created is False
     assert result.log.preserves_epsilon is False
-    assert EPSILON not in result.grammar.get_productions("S0")
+    assert result.log.added_rules == []
+    assert result.log.removed_rules == []
     _assert_epsilon_postconditions(grammar, result)
 
 
 def test_remove_epsilon_only_epsilon_grammar() -> None:
-    """Văn phạm chỉ sinh đúng chuỗi rỗng L(G) = {ε}."""
+    """Văn phạm chỉ sinh đúng chuỗi rỗng L(G) = {ε}: giữ nguyên S -> ε, không tạo S0."""
     grammar = _parse_valid("S -> ε")
 
     result = removeEpsilon(grammar)
 
     assert result.nullable_variables == {"S"}
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions == {
-        "S0": {("S",), EPSILON},
+        "S": {EPSILON},
     }
+    assert result.log.fresh_start_created is False
     assert result.log.preserves_epsilon is True
-    assert any("Biến S không còn luật sinh" in w for w in result.log.warnings)
+    assert result.log.added_rules == []
+    assert result.log.removed_rules == []
+    assert result.log.warnings == []
     _assert_epsilon_postconditions(grammar, result)
 
 
 def test_remove_epsilon_fresh_start_collision_with_existing_s0() -> None:
-    """Khi biến S0 đã tồn tại trong văn phạm, phải chọn tên khác không trùng."""
+    """Khi S vừa sinh ε vừa ở vế phải và S0 đã tồn tại, phải chọn tên S1 không trùng."""
     grammar = _parse_valid(
-        "S -> S0 | ε\n"
+        "S -> S0 S | ε\n"
         "S0 -> a"
     )
 
@@ -498,27 +517,39 @@ def test_remove_epsilon_fresh_start_collision_with_existing_s0() -> None:
     assert "S0" in result.grammar.variables
     assert "S1" in result.grammar.variables
     assert result.grammar.productions["S1"] == {("S",), EPSILON}
-    assert result.grammar.productions["S"] == {("S0",)}
+    assert result.grammar.productions["S"] == {("S0", "S"), ("S0",)}
     assert result.grammar.productions["S0"] == {("a",)}
     _assert_epsilon_postconditions(grammar, result)
 
 
 def test_remove_epsilon_custom_start_symbol_nullable() -> None:
-    """Hỗ trợ văn phạm có ký hiệu bắt đầu khác S."""
-    grammar = _parse_valid(
+    """Hỗ trợ văn phạm có ký hiệu bắt đầu khác S ở cả nhánh giữ E lẫn nhánh tạo S0."""
+    # E nullable nhưng không ở vế phải -> giữ E -> ε
+    grammar_no_rhs = _parse_valid(
         "E -> A | ε\n"
         "A -> id",
         start_symbol="E",
     )
+    res_no_rhs = removeEpsilon(grammar_no_rhs)
+    assert res_no_rhs.grammar.start_symbol == "E"
+    assert res_no_rhs.log.fresh_start_created is False
+    assert res_no_rhs.log.preserves_epsilon is True
+    assert res_no_rhs.grammar.productions["E"] == {("A",), EPSILON}
+    _assert_epsilon_postconditions(grammar_no_rhs, res_no_rhs)
 
-    result = removeEpsilon(grammar)
-
-    assert result.grammar.start_symbol == "S0"
-    assert result.log.old_start_symbol == "E"
-    assert result.log.new_start_symbol == "S0"
-    assert result.grammar.productions["S0"] == {("E",), EPSILON}
-    assert result.grammar.productions["E"] == {("A",)}
-    _assert_epsilon_postconditions(grammar, result)
+    # E vừa nullable vừa xuất hiện ở vế phải -> tạo S0
+    grammar_with_rhs = _parse_valid(
+        "E -> E A | ε\n"
+        "A -> id",
+        start_symbol="E",
+    )
+    res_with_rhs = removeEpsilon(grammar_with_rhs)
+    assert res_with_rhs.grammar.start_symbol == "S0"
+    assert res_with_rhs.log.old_start_symbol == "E"
+    assert res_with_rhs.log.new_start_symbol == "S0"
+    assert res_with_rhs.grammar.productions["S0"] == {("E",), EPSILON}
+    assert res_with_rhs.grammar.productions["E"] == {("E", "A"), ("A",)}
+    _assert_epsilon_postconditions(grammar_with_rhs, res_with_rhs)
 
 
 # Nhóm 5: Trường hợp biên, bất biến đầu vào, tính xác định & cấu trúc log
@@ -612,6 +643,7 @@ def test_remove_epsilon_deterministic() -> None:
 
 def test_remove_epsilon_log_structure_and_json_export() -> None:
     """Kiểm tra đầy đủ cấu trúc dữ liệu log và chuyển đổi sang JSON dict."""
+    # Trường hợp S không ở vế phải -> giữ S -> ε, không tạo S0.
     grammar = _parse_valid("S -> aA | ε\nA -> b | ε")
 
     result = removeEpsilon(grammar)
@@ -626,14 +658,21 @@ def test_remove_epsilon_log_structure_and_json_export() -> None:
 
     log_dict = payload["log"]
     assert log_dict["step"] == "remove_epsilon"
-    assert log_dict["fresh_start_created"] is True
+    assert log_dict["fresh_start_created"] is False
     assert log_dict["old_start_symbol"] == "S"
-    assert log_dict["new_start_symbol"] == "S0"
+    assert log_dict["new_start_symbol"] == "S"
     assert log_dict["preserves_epsilon"] is True
     assert log_dict["rule_count_before"] == 4
-    assert log_dict["rule_count_after"] == 5
-    assert len(log_dict["removed_rules"]) == 2
-    assert len(log_dict["added_rules"]) == 3
+    assert log_dict["rule_count_after"] == 4
+    assert len(log_dict["removed_rules"]) == 1
+    assert len(log_dict["added_rules"]) == 1
+
+    # Trường hợp S vừa nullable vừa ở vế phải -> tạo S0 trong log JSON.
+    rhs_grammar = _parse_valid("S -> a S | ε")
+    rhs_log = removeEpsilon(rhs_grammar).to_dict()["log"]
+    assert rhs_log["fresh_start_created"] is True
+    assert rhs_log["new_start_symbol"] == "S0"
+    assert rhs_log["preserves_epsilon"] is True
 
 
 def test_remove_epsilon_with_multichar_terminals_and_unicode() -> None:
@@ -647,13 +686,14 @@ def test_remove_epsilon_with_multichar_terminals_and_unicode() -> None:
     result = removeEpsilon(grammar)
 
     assert result.grammar.terminals == {"id", "num"}
-    assert result.grammar.start_symbol == "S0"
+    assert result.grammar.start_symbol == "S"
     assert result.grammar.productions == {
-        "S0": {("S",), EPSILON},
-        "S": {("A", "B"), ("A",), ("B",)},
+        "S": {("A", "B"), ("A",), ("B",), EPSILON},
         "A": {("id",)},
         "B": {("num",)},
     }
+    assert result.log.fresh_start_created is False
+    assert result.log.preserves_epsilon is True
     _assert_epsilon_postconditions(grammar, result)
 
 # Nhóm 6: Đối chiếu bảo toàn ngôn ngữ L(G') = L(G) trên các chuỗi hữu hạn

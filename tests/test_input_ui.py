@@ -183,7 +183,45 @@ def test_api_parse_non_cnf_keeps_cnf_suggestion(client: FlaskClient) -> None:
 
     assert response.status_code == 200
     assert data["analysis"]["is_already_cnf"] is False
+    # S không xuất hiện ở vế phải nên S -> ε hợp lệ theo Hopcroft, không bị liệt kê là luật ε lỗi.
+    assert data["analysis"]["epsilon_rules"] == []
     assert any("Chuyển sang CNF" in note for note in data["analysis"]["notes"])
+
+
+def test_api_cnf_hopcroft_fresh_start_cases(client: FlaskClient) -> None:
+    """API /api/cnf chỉ sinh S0 khi S vừa sinh ε vừa xuất hiện ở vế phải."""
+    # TH1: S ở vế phải nhưng không sinh ε -> giữ nguyên S (5 luật CNF gọn)
+    res_no_eps = client.post(
+        "/api/cnf",
+        json={"grammar": "S -> a S b | a b", "start_symbol": "S", "word": "aabb"},
+    )
+    d1 = res_no_eps.get_json()
+    assert res_no_eps.status_code == 200
+    assert d1["is_cnf"] is True
+    assert d1["cnf_grammar"]["start_symbol"] == "S"
+    assert d1["cnf_production_count"] == 5
+
+    # TH2: S sinh ε nhưng không ở vế phải -> giữ nguyên S -> ε, không tạo S0
+    res_eps_only = client.post(
+        "/api/cnf",
+        json={"grammar": "S -> a A b | B | ε\nA -> a A | a\nB -> C\nC -> c", "start_symbol": "S", "word": "aab"},
+    )
+    d2 = res_eps_only.get_json()
+    assert res_eps_only.status_code == 200
+    assert d2["is_cnf"] is True
+    assert d2["cnf_grammar"]["start_symbol"] == "S"
+    step1_details = next(s for s in d2["steps"] if s["id"] == "remove_epsilon")["details"]
+    assert all("bắt đầu mới" not in line for line in step1_details)
+
+    # TH3: S vừa sinh ε vừa ở vế phải -> bắt buộc tạo S0
+    res_both = client.post(
+        "/api/cnf",
+        json={"grammar": "S -> a S b | ε", "start_symbol": "S", "word": "aabb"},
+    )
+    d3 = res_both.get_json()
+    assert res_both.status_code == 200
+    assert d3["is_cnf"] is True
+    assert d3["cnf_grammar"]["start_symbol"] == "S0"
 
 
 def test_api_cnf_rejects_invalid_grammar(client: FlaskClient) -> None:

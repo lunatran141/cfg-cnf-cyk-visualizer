@@ -417,8 +417,10 @@ class TestRemoveEpsilonMatrix:
 
         assert result.nullable_variables == {"D", "C", "B", "A", "S"}
         assert result.log.nullable_iterations == [["D"], ["C"], ["B"], ["A"], ["S"]]
-        assert result.grammar.start_symbol == "S0"
-        assert result.grammar.productions["S0"] == {("S",), EPSILON}
+        assert result.grammar.start_symbol == "S"
+        assert not result.log.fresh_start_created
+        assert result.log.preserves_epsilon
+        assert result.grammar.productions["S"] == {("A",), EPSILON}
         _assert_epsilon_invariants(grammar, result)
 
     def test_re03_consecutive_four_nullables_exponential_and_no_duplicates(self):
@@ -432,8 +434,11 @@ class TestRemoveEpsilonMatrix:
         result = removeEpsilon(grammar)
 
         assert result.nullable_variables == {"S", "A", "B", "C", "D"}
-        assert len(result.grammar.productions["S"]) == 15
-        assert result.grammar.productions["S0"] == {("S",), EPSILON}
+        assert result.grammar.start_symbol == "S"
+        assert not result.log.fresh_start_created
+        # 15 tổ hợp khác rỗng + 1 luật S -> ε bảo toàn chuỗi rỗng theo Hopcroft.
+        assert len(result.grammar.productions["S"]) == 16
+        assert EPSILON in result.grammar.productions["S"]
         added_pairs = [(c.lhs, c.rhs) for c in result.log.added_rules]
         assert len(added_pairs) == len(set(added_pairs))
         _assert_epsilon_invariants(grammar, result)
@@ -442,13 +447,15 @@ class TestRemoveEpsilonMatrix:
         grammar = _parse_valid("S -> A A A A\nA -> id | ε")
         result = removeEpsilon(grammar)
 
+        assert result.grammar.start_symbol == "S"
+        assert not result.log.fresh_start_created
         assert result.grammar.productions["S"] == {
             ("A", "A", "A", "A"),
             ("A", "A", "A"),
             ("A", "A"),
             ("A",),
+            EPSILON,
         }
-        assert result.grammar.productions["S0"] == {("S",), EPSILON}
         _assert_epsilon_invariants(grammar, result)
 
     def test_re05_cycle_three_vars_with_epsilon(self):
@@ -488,10 +495,10 @@ class TestRemoveEpsilonMatrix:
         )
         result = removeEpsilon(grammar)
 
-        assert result.grammar.start_symbol == "S0"
+        assert result.grammar.start_symbol == "S"
+        assert not result.log.fresh_start_created
         assert result.log.preserves_epsilon
-        assert result.grammar.productions["S0"] == {("S",), EPSILON}
-        assert result.grammar.productions["S"] == {("A", "B"), ("A",), ("B",)}
+        assert result.grammar.productions["S"] == {("A", "B"), ("A",), ("B",), EPSILON}
         _assert_epsilon_invariants(grammar, result)
 
     def test_re08_preserve_s_epsilon_when_s_on_rhs(self):
@@ -505,23 +512,22 @@ class TestRemoveEpsilonMatrix:
         }
         _assert_epsilon_invariants(grammar, result)
 
-    def test_re09_create_s0_without_epsilon_when_s_on_rhs_not_nullable(self):
+    def test_re09_no_s0_when_s_on_rhs_not_nullable(self):
         grammar = _parse_valid("S -> id S | num")
         result = removeEpsilon(grammar)
 
         assert result.nullable_variables == set()
-        assert result.grammar.start_symbol == "S0"
-        assert result.log.fresh_start_created
+        assert result.grammar.start_symbol == "S"
+        assert not result.log.fresh_start_created
         assert not result.log.preserves_epsilon
         assert result.grammar.productions == {
-            "S0": {("S",)},
             "S": {("id", "S"), ("num",)},
         }
         _assert_epsilon_invariants(grammar, result)
 
     def test_re10_fresh_start_avoids_multi_collision_s0_s1(self):
         grammar = _parse_valid(
-            "S -> S0 S1 | ε\n"
+            "S -> S0 S1 S | ε\n"
             "S0 -> id\n"
             "S1 -> num"
         )
@@ -533,13 +539,21 @@ class TestRemoveEpsilonMatrix:
         _assert_epsilon_invariants(grammar, result)
 
     def test_re11_only_epsilon_language_and_dead_variable_warning(self):
-        grammar = _parse_valid("S -> ε")
-        result = removeEpsilon(grammar)
+        # S -> ε trực tiếp được giữ nguyên theo Hopcroft, không cần S0.
+        direct = _parse_valid("S -> ε")
+        direct_res = removeEpsilon(direct)
+        assert direct_res.grammar.start_symbol == "S"
+        assert direct_res.grammar.productions == {"S": {EPSILON}}
+        assert direct_res.log.warnings == []
+        _assert_epsilon_invariants(direct, direct_res)
 
-        assert result.grammar.start_symbol == "S0"
-        assert result.grammar.productions == {"S0": {("S",), EPSILON}}
-        assert any("Biến S" in w for w in result.log.warnings)
-        _assert_epsilon_invariants(grammar, result)
+        # Biến phụ A chỉ sinh ε sẽ mất hết luật và tạo cảnh báo.
+        indirect = _parse_valid("S -> A\nA -> ε")
+        indirect_res = removeEpsilon(indirect)
+        assert indirect_res.grammar.start_symbol == "S"
+        assert indirect_res.grammar.productions == {"S": {("A",), EPSILON}}
+        assert any("Biến A" in w for w in indirect_res.log.warnings)
+        _assert_epsilon_invariants(indirect, indirect_res)
 
     def test_re12_empty_grammar_edge_case(self):
         grammar = Grammar()

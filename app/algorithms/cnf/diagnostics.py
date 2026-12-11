@@ -198,6 +198,11 @@ def trace_remove_epsilon(grammar: Grammar) -> tuple[Grammar, CNFStepDiagnostic]:
             f"Loại bỏ {len(removed)} luật ε, thêm {len(added)} luật thay thế "
             f"(số luật: {before_count} -> {log.rule_count_after})."
         )
+    elif log.preserves_epsilon:
+        summary = (
+            f"Không có luật ε vi phạm CNF cần loại bỏ; "
+            f"giữ nguyên luật {log.new_start_symbol} -> ε."
+        )
     else:
         summary = "Không có luật ε cần loại bỏ; văn phạm được giữ nguyên."
 

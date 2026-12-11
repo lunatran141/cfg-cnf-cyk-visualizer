@@ -77,7 +77,7 @@ B -> C
 C -> c
 ```
 
-Trích xuất kết quả thực tế từ `convert_cfg_text_to_cnf_with_trace(...).to_dict()` *(rút gọn `input_grammar`/`output_grammar`/`details` trong mỗi bước để dễ đọc)*:
+Trích xuất kết quả thực tế từ `convert_cfg_text_to_cnf_with_trace(...).to_dict()` tại thời điểm merge PR #21 *(rút gọn `input_grammar`/`output_grammar`/`details` trong mỗi bước để dễ đọc; sau bản cập nhật chuẩn Hopcroft ở `remove_epsilon.py`, ví dụ này không cần sinh `S0` vì `S` không xuất hiện ở vế phải nên bước `remove_epsilon` giữ nguyên `S -> ε` với `status = "unchanged"`)*:
 
 ```json
 {

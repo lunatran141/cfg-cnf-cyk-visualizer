@@ -85,7 +85,12 @@ thì văn phạm $G'' = (V, \Sigma, P', S)$ không chứa luật sinh $\varepsil
 
 $$L(G'') = L(G) \setminus \{\varepsilon\}$$
 
-Để bảo toàn trọn vẹn $L(G)$ kể cả khi $\varepsilon \in L(G)$ và đồng thời đảm bảo điều kiện CNF (ký hiệu bắt đầu không xuất hiện ở vế phải), ta kiểm tra: nếu $S \in N$ hoặc $S$ xuất hiện ở vế phải của bất kỳ luật sinh nào trong $P$, ta tạo biến bắt đầu mới $S_0 \notin V \cup \Sigma$, thêm $S_0 \to S$, và chỉ thêm $S_0 \to \varepsilon$ khi $S \in N$. Khi đó $L(G') = L(G)$ trong mọi trường hợp [1], [2].
+Để bảo toàn trọn vẹn $L(G)$ kể cả khi $\varepsilon \in L(G)$ và đồng thời giữ kết quả gọn nhất theo chuẩn **Hopcroft** [2], ta kiểm tra:
+- Nếu $S \in N$ **và** $S$ xuất hiện ở vế phải của ít nhất một luật sinh trong $P$: bắt buộc tạo biến bắt đầu mới $S_0 \notin V \cup \Sigma$, thêm $S_0 \to S \mid \varepsilon$, xóa các luật $\varepsilon$ cũ.
+- Nếu $S \in N$ nhưng $S$ **không** xuất hiện ở vế phải: không cần tạo $S_0$, giữ (hoặc bổ sung) trực tiếp luật $S \to \varepsilon$.
+- Nếu $S \notin N$: không cần tạo $S_0$ ngay cả khi $S$ xuất hiện ở vế phải.
+
+Khi đó $L(G') = L(G)$ trong mọi trường hợp và hoàn toàn khớp chuẩn kiểm chứng CNF của Hopcroft [2].
 
 ---
 
@@ -113,7 +118,7 @@ $$L(G'') = L(G) \setminus \{\varepsilon\}$$
 | `old_start_symbol` | `str` | Ký hiệu bắt đầu trước chuyển đổi |
 | `new_start_symbol` | `str` | Ký hiệu bắt đầu sau chuyển đổi (`S0`, `S1`, ... hoặc giữ nguyên) |
 | `fresh_start_reason` | `str \| None` | Lý do tạo ký hiệu bắt đầu mới |
-| `preserves_epsilon` | `bool` | `True` khi giữ `S0 -> ε` vì $\varepsilon \in L(G)$ |
+| `preserves_epsilon` | `bool` | `True` khi giữ `S_new -> ε` (`S0 -> ε` hoặc `S -> ε`) vì $\varepsilon \in L(G)$ |
 | `rule_count_before` / `rule_count_after` | `int` | Tổng số luật sinh trước và sau bước chuyển đổi |
 | `added_rules` / `removed_rules` | `list[RuleChange]` | Danh sách luật thêm/xóa kèm lý do chi tiết |
 | `warnings` | `list[str]` | Cảnh báo biên (grammar rỗng, biến hết luật sinh sau khi bỏ $\varepsilon$, ...) |
@@ -178,7 +183,8 @@ ALGORITHM RemoveEpsilon(G = (V, Σ, P, S)):
 
     start_is_nullable ← (S ∈ nullable)
     start_on_rhs ← (∃ (A → α) ∈ P sao cho S ∈ α)
-    need_fresh_start ← start_is_nullable OR start_on_rhs
+    need_fresh_start ← start_is_nullable AND start_on_rhs
+    keep_start_eps ← start_is_nullable AND (NOT need_fresh_start) AND (S → ε ∈ P)
 
     IF need_fresh_start:
         S_new ← GenerateFreshStartSymbol(V ∪ Σ)
@@ -192,6 +198,9 @@ ALGORITHM RemoveEpsilon(G = (V, Σ, P, S)):
     FOR each A ∈ sorted(keys(P)):
         FOR each rhs ∈ sorted(P[A]):
             IF rhs = ε:
+                IF A = S AND keep_start_eps:
+                    ADD (S → ε) TO P'
+                    CONTINUE
                 LOG removed (A → ε)
                 CONTINUE
 
@@ -211,9 +220,9 @@ ALGORITHM RemoveEpsilon(G = (V, Σ, P, S)):
     IF need_fresh_start:
         ADD (S_new → S) TO P'
         LOG added (S_new → S)
-        IF start_is_nullable:
-            ADD (S_new → ε) TO P'
-            LOG added (S_new → ε)
+    IF start_is_nullable AND NOT keep_start_eps:
+        ADD (S_new → ε) TO P'
+        LOG added (S_new → ε)
 
     RETURN RemoveEpsilonResult(G', nullable, log)
 ```
@@ -235,7 +244,7 @@ ALGORITHM RemoveEpsilon(G = (V, Σ, P, S)):
 
 ### 6.2. Tính đúng đắn và bảo toàn ngôn ngữ
 
-- **Không còn $\varepsilon$-production sai quy tắc:** Mọi luật $A \to \varepsilon$ gốc đều bị bỏ qua và mọi biến thể `variant == EPSILON` đều bị lọc bỏ. Ngoại lệ duy nhất có thể được thêm vào là $S_{\text{new}} \to \varepsilon$ khi $S \in N$; khi đó $S_{\text{new}}$ là biến mới nên không bao giờ xuất hiện ở vế phải bất kỳ luật nào.
+- **Không còn $\varepsilon$-production sai quy tắc:** Mọi luật $A \to \varepsilon$ vi phạm đều bị loại bỏ và mọi biến thể `variant == EPSILON` đều bị lọc bỏ. Ngoại lệ duy nhất có thể tồn tại là $S_{\text{new}} \to \varepsilon$ khi $S \in N$; khi đó hoặc $S$ vốn không xuất hiện ở vế phải (giữ $S_{\text{new}} = S$), hoặc $S$ có ở vế phải nên đã tách sang biến mới $S_{\text{new}} = S_0$ không xuất hiện ở bất kỳ vế phải nào.
 - **Bảo toàn mọi chuỗi khác rỗng ($w \in L(G) \setminus \{\varepsilon\} \iff w \in L(G') \setminus \{\varepsilon\}$):** Theo Định lý 5.3 [2], [3], mọi dẫn xuất trong $G$ có sử dụng các biến nullable triệt tiêu thành $\varepsilon$ đều tương ứng trực tiếp với một dẫn xuất trong $G'$ dùng luật biến thể đã bỏ các vị trí nullable đó, và ngược lại.
 - **Bảo toàn chuỗi rỗng ($\varepsilon \in L(G) \iff \varepsilon \in L(G')$):** $\varepsilon \in L(G) \iff S \Rightarrow_G^* \varepsilon \iff S \in N \iff (S_{\text{new}} \to \varepsilon) \in P' \iff \varepsilon \in L(G')$.
 
@@ -275,9 +284,9 @@ B -> bB | ε
    - Vòng 1: `A -> ε`, `B -> ε` $\implies$ `newly_nullable = ["A", "B"]`.
    - Vòng 2: `S -> AB` (cả `A`, `B` đều nullable) $\implies$ `newly_nullable = ["S"]`.
    - Vòng 3: Không thêm biến mới $\implies$ dừng. Kết quả `nullable = {"A", "B", "S"}`.
-2. **Tạo ký hiệu bắt đầu mới:** Vì `S ∈ nullable`, sinh `S0` mới, thêm `S0 -> S` và giữ `S0 -> ε`.
+2. **Kiểm tra điều kiện sinh `S0` (chuẩn Hopcroft):** `S ∈ nullable` nhưng `S` **không** xuất hiện ở vế phải luật nào $\implies$ không cần tạo `S0`, giữ nguyên ký hiệu bắt đầu `S` và bổ sung trực tiếp `S -> ε`.
 3. **Sinh biến thể và loại luật $\varepsilon$:**
-   - `S -> AB` $\implies$ `S -> AB | A | B`.
+   - `S -> AB` $\implies$ `S -> AB | A | B | ε`.
    - `A -> aA | ε` $\implies$ `A -> aA | a` (xóa `A -> ε`).
    - `B -> bB | ε` $\implies$ `B -> bB | b` (xóa `B -> ε`).
 
@@ -286,35 +295,33 @@ B -> bB | ε
 ```json
 {
   "grammar": {
-    "variables": ["A", "B", "S", "S0"],
+    "variables": ["A", "B", "S"],
     "terminals": ["a", "b"],
     "productions": {
       "A": [["a"], ["a", "A"]],
       "B": [["b"], ["b", "B"]],
-      "S": [["A"], ["A", "B"], ["B"]],
-      "S0": [[], ["S"]]
+      "S": [[], ["A"], ["A", "B"], ["B"]]
     },
-    "start_symbol": "S0"
+    "start_symbol": "S"
   },
   "nullable_variables": ["A", "B", "S"],
   "log": {
     "step": "remove_epsilon",
     "nullable_variables": ["A", "B", "S"],
     "nullable_iterations": [["A", "B"], ["S"]],
-    "fresh_start_created": true,
+    "fresh_start_created": false,
     "old_start_symbol": "S",
-    "new_start_symbol": "S0",
-    "fresh_start_reason": "Ký hiệu bắt đầu S có thể sinh chuỗi rỗng ε.",
+    "new_start_symbol": "S",
+    "fresh_start_reason": null,
     "preserves_epsilon": true,
     "rule_count_before": 5,
-    "rule_count_after": 9,
+    "rule_count_after": 8,
     "added_rules": [
       { "action": "added", "lhs": "A", "rhs": ["a"], "rule": "A -> a", "reason": "Sinh từ A -> a A khi loại bỏ biến nullable (A)." },
       { "action": "added", "lhs": "B", "rhs": ["b"], "rule": "B -> b", "reason": "Sinh từ B -> b B khi loại bỏ biến nullable (B)." },
+      { "action": "added", "lhs": "S", "rhs": [], "rule": "S -> ε", "reason": "Thêm S -> ε để bảo toàn chuỗi rỗng ε ∈ L(G) (không cần tạo biến bắt đầu mới vì S không xuất hiện ở vế phải)." },
       { "action": "added", "lhs": "S", "rhs": ["A"], "rule": "S -> A", "reason": "Sinh từ S -> A B khi loại bỏ biến nullable (B)." },
-      { "action": "added", "lhs": "S", "rhs": ["B"], "rule": "S -> B", "reason": "Sinh từ S -> A B khi loại bỏ biến nullable (A)." },
-      { "action": "added", "lhs": "S0", "rhs": [], "rule": "S0 -> ε", "reason": "Giữ lại S0 -> ε để bảo toàn chuỗi rỗng ε ∈ L(G)." },
-      { "action": "added", "lhs": "S0", "rhs": ["S"], "rule": "S0 -> S", "reason": "Thêm luật cho ký hiệu bắt đầu mới: Ký hiệu bắt đầu S có thể sinh chuỗi rỗng ε." }
+      { "action": "added", "lhs": "S", "rhs": ["B"], "rule": "S -> B", "reason": "Sinh từ S -> A B khi loại bỏ biến nullable (A)." }
     ],
     "removed_rules": [
       { "action": "removed", "lhs": "A", "rhs": [], "rule": "A -> ε", "reason": "Loại bỏ luật sinh ε: A -> ε" },
@@ -382,9 +389,10 @@ B -> bB | ε
 | Nullable gián tiếp nhiều tầng (`S -> AB`, `A -> C`, `C -> ε`, ...) | Lặp điểm cố định hội tụ đúng từng tầng `nullable_iterations` (PASS) |
 | Chu trình có $\varepsilon$ (`A -> B`, `B -> A \| ε`) & không có $\varepsilon$ (`A -> B`, `B -> A`) | Dừng sau hữu hạn vòng lặp, không lặp vô hạn (PASS) |
 | `S` sinh $\varepsilon$ và xuất hiện ở vế phải (`S -> aSb \| ε`) | Tạo `S0 -> S \| ε`, `S -> aSb \| ab`, `S0` không ở vế phải (PASS) |
-| `S` không sinh $\varepsilon$ nhưng xuất hiện ở vế phải (`S -> aS \| a`) | Tạo `S0 -> S`, **không** thêm `S0 -> ε` (PASS) |
-| Tên `S0` đã tồn tại trong `V` (`S -> S0 \| ε`, `S0 -> a`) | Tự động sinh `S1` không trùng tên và khớp regex biến tokenizer (PASS) |
-| Văn phạm chỉ sinh chuỗi rỗng (`S -> ε`) | Tạo `S0 -> S \| ε`, ghi cảnh báo biến `S` không còn luật sinh (PASS) |
+| `S` không sinh $\varepsilon$ nhưng xuất hiện ở vế phải (`S -> aS \| a`) | Giữ nguyên `S`, **không** tạo `S0` theo chuẩn Hopcroft (PASS) |
+| `S` sinh $\varepsilon$ nhưng không ở vế phải (`S -> aA \| ε`, `S -> AB`) | Giữ/thêm trực tiếp `S -> ε`, **không** tạo `S0` (PASS) |
+| Tên `S0` đã tồn tại trong `V` khi cần `S0` (`S -> S0 S \| ε`, `S0 -> a`) | Tự động sinh `S1` không trùng tên và khớp regex biến tokenizer (PASS) |
+| Văn phạm chỉ sinh chuỗi rỗng (`S -> ε`) | Giữ nguyên `S -> ε`, không tạo `S0` thừa (PASS) |
 | Văn phạm rỗng (`Grammar()`) | Không crash, trả bản sao mới kèm cảnh báo rõ ràng (PASS) |
 | Văn phạm không có $\varepsilon$ và `S` không ở vế phải | Giữ nguyên tập luật, không sinh `S0` thừa (PASS) |
 | Đầu vào sai kiểu (`None`, `str`, `int`, `list`) | Ném `TypeError` rõ ràng (PASS) |

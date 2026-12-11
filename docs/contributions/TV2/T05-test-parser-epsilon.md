@@ -97,16 +97,16 @@ Toàn bộ ma trận gồm **46 hạng mục Test Case (`TC-PV01..10`, `TC-PI01.
 | Mã TC | Phân loại | Kịch bản & Input tóm tắt | Kết quả mong đợi (Expected) | Kết quả thực tế (Actual) | Trạng thái |
 |---|---|---|---|---|---|
 | `TC-RE01` | Hợp lệ | `ε` trực tiếp ở biến thường: `S -> id A`, `A -> num \| ε` | `nullable={A}`, không tạo `S0`, `S -> id A \| id`, `A -> num` | Khớp hoàn toàn | **PASS** |
-| `TC-RE02` | Hợp lệ | `ε` gián tiếp 4 tầng: `S->A->B->C->D->a\|ε` | `iterations=[["D"],["C"],["B"],["A"],["S"]]`, tạo `S0 -> S \| ε` | Hội tụ đúng 5 lượt | **PASS** |
-| `TC-RE03` | Biên (mũ $2^k$) | 4 biến nullable liên tiếp `S -> A B C D` | `S` có đúng $2^4 - 1 = 15$ luật không trùng, `S0 -> S \| ε`, log không trùng | Đúng 15 luật, 0 trùng | **PASS** |
-| `TC-RE04` | Biên (lọc trùng) | Cùng biến nullable lặp `S -> A A A A`, `A -> id \| ε` | `S` gộp còn đúng 4 luật (`AAAA`, `AAA`, `AA`, `A`) | Đúng 4 luật | **PASS** |
+| `TC-RE02` | Hợp lệ | `ε` gián tiếp 4 tầng: `S->A->B->C->D->a\|ε` | `iterations=[["D"],["C"],["B"],["A"],["S"]]`, giữ `S -> ε` (không cần `S0`) | Hội tụ đúng 5 lượt | **PASS** |
+| `TC-RE03` | Biên (mũ $2^k$) | 4 biến nullable liên tiếp `S -> A B C D` | `S` có đúng $2^4 - 1 = 15$ luật khác rỗng + `S -> ε` (16 luật), không tạo `S0` | Đúng 16 luật, 0 trùng | **PASS** |
+| `TC-RE04` | Biên (lọc trùng) | Cùng biến nullable lặp `S -> A A A A`, `A -> id \| ε` | `S` gộp còn 4 luật khác rỗng (`AAAA`, `AAA`, `AA`, `A`) + `S -> ε`, không tạo `S0` | Đúng 5 luật | **PASS** |
 | `TC-RE05` | Biên (chu trình) | Chu trình 3 biến có `ε`: `A->B->C->A\|ε`, `S->A id` | Dừng sau 3 lượt `[["C"],["B"],["A"]]`, `S -> A id \| id` | Dừng đúng, khớp kết quả | **PASS** |
 | `TC-RE06` | Biên (chu trình) | Chu trình 3 biến không có `ε`: `A->B->C->A`, `S->A\|id` | Dừng ngay lượt 1, `nullable=∅`, văn phạm giữ nguyên | Không lặp vô hạn | **PASS** |
-| `TC-RE07` | Hợp lệ | Bảo toàn `S -> ε` khi `S` không ở RHS (`S -> AB`, `A->id\|ε`, `B->num\|ε`) | Tạo `S0 -> S \| ε`, `preserves_epsilon=True` | Khớp hoàn toàn | **PASS** |
+| `TC-RE07` | Hợp lệ | Bảo toàn `S -> ε` khi `S` không ở RHS (`S -> AB`, `A->id\|ε`, `B->num\|ε`) | Giữ nguyên `S`, thêm `S -> ε`, `fresh_start_created=False`, `preserves_epsilon=True` | Khớp hoàn toàn | **PASS** |
 | `TC-RE08` | Hợp lệ / Biên | Bảo toàn `S -> ε` khi `S` có ở RHS (`S -> a S b \| ε`) | Tạo `S0 -> S \| ε`, `S -> aSb \| ab`, `S0` không ở RHS | Khớp hoàn toàn | **PASS** |
-| `TC-RE09` | Biên | `S` ở RHS nhưng `S ∉ nullable` (`S -> id S \| num`) | Tạo `S0 -> S`, **không** giữ `S0 -> ε`, `preserves_epsilon=False` | Khớp hoàn toàn | **PASS** |
-| `TC-RE10` | Biên (trùng tên) | Grammar đã có sẵn cả `S0` và `S1`: `S -> S0 S1 \| ε` | Sinh tên mới `S2`, không ghi đè `S0`, `S1` | `start_symbol == "S2"` | **PASS** |
-| `TC-RE11` | Biên | Văn phạm chỉ sinh chuỗi rỗng `S -> ε` | Tạo `S0 -> S \| ε`, ghi cảnh báo biến `S` hết luật sinh | Có warning cho `S` | **PASS** |
+| `TC-RE09` | Biên | `S` ở RHS nhưng `S ∉ nullable` (`S -> id S \| num`) | Giữ nguyên `S`, không tạo `S0` theo chuẩn Hopcroft (`preserves_epsilon=False`) | Khớp hoàn toàn | **PASS** |
+| `TC-RE10` | Biên (trùng tên) | Grammar đã có sẵn `S0`, `S1` và cần tạo start mới: `S -> S0 S1 S \| ε` | Sinh tên mới `S2`, không ghi đè `S0`, `S1` | `start_symbol == "S2"` | **PASS** |
+| `TC-RE11` | Biên | Văn phạm chỉ sinh `ε` (`S -> ε`) và gián tiếp (`S -> A`, `A -> ε`) | `S -> ε` giữ nguyên không tạo `S0`; biến `A` hết luật sinh cảnh báo | Khớp hoàn toàn | **PASS** |
 | `TC-RE12` | Biên | Văn phạm rỗng `Grammar()` | Không crash, trả bản sao mới, có warning, `0 → 0` luật | Khớp hoàn toàn | **PASS** |
 | `TC-RE13` | Hợp lệ | Văn phạm sạch không `ε`, `S` không ở RHS (`S->AB`, `A->id`, `B->num`) | Không tạo `S0`, `added_rules=[]`, `removed_rules=[]` | Không thay đổi thừa | **PASS** |
 
