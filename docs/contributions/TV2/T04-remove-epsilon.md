@@ -422,7 +422,7 @@ B -> bB | ε
 1. Định nghĩa biến **nullable** ($A \Rightarrow^* \varepsilon$) và phân biệt với luật sinh $\varepsilon$ trực tiếp ($A \to \varepsilon$).
 2. Cách hoạt động của **lặp điểm cố định** và chứng minh điều kiện dừng sau tối đa $|V| + 1$ vòng lặp (đặc biệt khi văn phạm có chu trình $A \to B \to A$).
 3. Cách dùng bitmask `1 .. (2^k - 1)` để sinh đủ mọi biến thể khi bỏ các tập con biến nullable và lý do bỏ tổ hợp rỗng `()`.
-4. Vì sao cần tạo ký hiệu bắt đầu mới `S0` trong hai tình huống ($S \in \text{nullable}$ hoặc $S$ xuất hiện ở vế phải), và vì sao chỉ giữ $S_0 \to \varepsilon$ khi ngôn ngữ chứa $\varepsilon$.
+4. Vì sao theo chuẩn Hopcroft chỉ cần tạo ký hiệu bắt đầu mới `S0` khi $S \in \text{nullable}$ **và** $S$ xuất hiện ở vế phải, còn khi $S$ không xuất hiện ở vế phải thì có thể giữ trực tiếp $S \to \varepsilon$ mà vẫn hợp lệ CNF.
 5. Cách tránh trùng tên biến khi `S0` đã tồn tại và đảm bảo tương thích với quy ước tokenizer `[A-Z][0-9]*'*`.
 6. Lý do thứ tự pipeline phải đặt `removeEpsilon` (T04) **trước** `removeUnit` (T06) và `removeUseless` (T07).
 7. Độ phức tạp thời gian/bộ nhớ, đặc biệt trường hợp xấu nhất $O(|P| \cdot m \cdot 2^k)$.

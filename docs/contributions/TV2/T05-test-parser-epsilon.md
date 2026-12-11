@@ -22,7 +22,7 @@
 - Lập **ma trận kiểm thử đầy đủ** cho Parser CFG (T02/T03) và bước loại bỏ $\varepsilon$-production (T04) theo 3 nhóm bắt buộc của rubric: **Hợp lệ**, **Không hợp lệ** và **Biên**.
 - Viết bộ unit test và integration test tự động bao phủ toàn bộ yêu cầu checklist T05:
   - $\varepsilon$ trực tiếp, $\varepsilon$ gián tiếp nhiều tầng, chuỗi biến nullable liên tiếp, chu trình biến.
-  - Bảo toàn $S \to \varepsilon$ khi $\varepsilon \in L(G)$ và tạo ký hiệu bắt đầu mới `S0` (tự tăng `S1`, `S2`... khi trùng tên) khi $S \in \text{nullable}$ hoặc $S$ xuất hiện ở vế phải.
+  - Bảo toàn $S \to \varepsilon$ khi $\varepsilon \in L(G)$ và chỉ tạo ký hiệu bắt đầu mới `S0` (tự tăng `S1`, `S2`... khi trùng tên) theo chuẩn Hopcroft khi $S \in \text{nullable}$ **và** $S$ xuất hiện ở vế phải.
   - Terminal nhiều ký tự `id`/`num`, lỗi parser theo dòng/cột gốc, đủ 11 mã lỗi `ErrorCode`, luật trùng, dòng rỗng và ký hiệu lạ.
 - Kiểm chứng luồng tích hợp đầu–cuối `parseGrammar → removeEpsilon` (tương đương định dạng nhập, round-trip serialize quay lại parser, bất biến đầu vào, tính xác định và bảo toàn ngôn ngữ $L(G') = L(G)$).
 - Đảm bảo **toàn bộ bộ test dự án chạy được bằng một lệnh duy nhất** (`python -m pytest -v`).
@@ -187,7 +187,7 @@ Quá trình kiểm thử chéo Parser (T02/T03) và `removeEpsilon` (T04) ghi nh
 ## 7. Liên kết chuẩn bị cho mục báo cáo R19 và Test Runner tổng (T22)
 
 - **Với mục báo cáo R19 (*Thiết kế bộ test CFG/CNF*, TV2 tổng hợp từ T05 + T15):**
-  - T05 đã chốt xong nửa đầu của R19 gồm: ma trận test hợp lệ/sai cú pháp cho Parser, terminal nhiều ký tự `id`/`num`, `ε` trực tiếp/gián tiếp, bảo toàn `S → ε`, tạo `S0` khi `S` sinh `ε` hoặc ở vế phải, round-trip và bảo toàn ngôn ngữ.
+  - T05 đã chốt xong nửa đầu của R19 gồm: ma trận test hợp lệ/sai cú pháp cho Parser, terminal nhiều ký tự `id`/`num`, `ε` trực tiếp/gián tiếp, bảo toàn `S → ε`, tạo `S0` theo chuẩn Hopcroft khi `S` sinh `ε` và xuất hiện ở vế phải, round-trip và bảo toàn ngôn ngữ.
   - Khi TV1 hoàn thành **T15** (`test_cnf` bao phủ `removeUnit`, `removeUseless`, thay terminal, binarization, `validateCNF` và *idempotence* toàn pipeline), TV2 sẽ ghép trực tiếp vào bảng tổng hợp của R19.
 - **Với T22 (*Test runner tổng* của TV5):** File `tests/test_parser_epsilon.py` hoàn toàn độc lập, không phụ thuộc trạng thái ngoài, đặt theo chuẩn `test_*.py` của Pytest nên tự động được gom khi chạy `python -m pytest -v`.
 
