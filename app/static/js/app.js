@@ -172,6 +172,16 @@ const cykStatusMessage = document.querySelector("#cyk-status-message");
 
 let activeErrorLines = new Set();
 let isBusy = false;
+let requestVersion = 0;
+let activeController = null;
+
+// Hủy request khi input/reset thay đổi để không hiển thị kết quả cũ.
+function invalidatePendingRequest() {
+    requestVersion += 1;
+    activeController?.abort();
+    activeController = null;
+    setBusyState(false);
+}
 
 /**
  * Cập nhật cột số dòng đồng bộ với nội dung textarea và highlight dòng lỗi.
@@ -231,6 +241,9 @@ function clearFieldErrors() {
  * Ẩn kết quả/lỗi cũ khi người dùng chỉnh sửa dữ liệu đầu vào hoặc nạp ví dụ mới.
  */
 function markInputChanged() {
+    invalidatePendingRequest();
+    window.ParseTreeView?.reset();
+
     if (!resultContent.hidden || !errorPanel.hidden) {
         resultContent.hidden = true;
         errorPanel.hidden = true;
@@ -244,6 +257,9 @@ function markInputChanged() {
  * Đưa khu vực kết quả về trạng thái chờ dữ liệu.
  */
 function showWaitingState() {
+    invalidatePendingRequest();
+    window.ParseTreeView?.reset();
+
     activeErrorLines = new Set();
     clearFieldErrors();
     updateLineNumbers();
@@ -285,6 +301,8 @@ function focusGrammarLine(lineNumber) {
  * Hiển thị danh sách lỗi cú pháp theo dòng mà vẫn giữ nguyên input người dùng.
  */
 function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
+    window.ParseTreeView?.reset();
+
     emptyResult.hidden = true;
     resultContent.hidden = true;
     errorPanel.hidden = false;
@@ -499,16 +517,9 @@ function showSuccessResult(data, mode) {
     }
 
     if (mode === "cyk") {
-        cykCard.hidden = false;
-        const hasUnknown = Boolean(
-            data.unknown_word_tokens && data.unknown_word_tokens.length > 0,
-        );
-        cykCard.classList.toggle("is-warning", hasUnknown);
-        cykCard.classList.toggle("is-pending", !data.cyk_implemented && !hasUnknown);
-        cykStatusMessage.textContent =
-            data.cyk_message || "Mô-đun hiển thị bảng CYK đang được tích hợp.";
+        window.ParseTreeView.render(data);
     } else {
-        cykCard.hidden = true;
+        window.ParseTreeView.reset();
     }
 }
 
@@ -557,11 +568,16 @@ async function submitAction(mode) {
         cyk: "/api/cyk",
     };
 
+    const version = ++requestVersion;
+    const controller = new AbortController();
+    activeController = controller;
+    window.ParseTreeView?.reset();
     setBusyState(true);
 
     let response;
     try {
         response = await fetch(endpointMap[mode], {
+            signal: controller.signal,
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -571,6 +587,8 @@ async function submitAction(mode) {
             }),
         });
     } catch (_networkError) {
+        if (version !== requestVersion || _networkError.name === "AbortError") return;
+        activeController = null;
         setBusyState(false);
         showErrors(
             [
@@ -591,6 +609,8 @@ async function submitAction(mode) {
     try {
         data = await response.json();
     } catch (_parseError) {
+        if (version !== requestVersion) return;
+        activeController = null;
         setBusyState(false);
         showErrors(
             [
@@ -606,7 +626,8 @@ async function submitAction(mode) {
         );
         return;
     }
-
+    if (version !== requestVersion) return;
+    activeController = null;
     setBusyState(false);
 
     if (!response.ok || !data.success) {

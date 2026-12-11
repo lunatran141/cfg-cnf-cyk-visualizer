@@ -16,7 +16,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css', v='7') }}"
+        href="{{ url_for('static', filename='css/style.css', v='19') }}"
     >
 </head>
 
@@ -253,8 +253,47 @@
                 </div>
 
                 <article id="cyk-card" class="result-card cyk-card" hidden>
-                    <h3>Trạng thái kiểm tra CYK</h3>
+                    <div class="t19-heading">
+                        <h3>Giải thích kết quả CYK</h3>
+                        <span id="cyk-membership-badge" class="t19-badge" role="status"></span>
+                        <span id="cyk-ambiguity-badge" class="t19-badge ambiguous" hidden>Mơ hồ</span>
+                    </div>
                     <p id="cyk-status-message"></p>
+                    <div id="cyk-explanation-details"></div>
+                    <details class="t19-complexity">
+                        <summary>Thống kê độ phức tạp</summary>
+                        <dl id="cyk-complexity-box" class="t19-facts"></dl>
+                    </details>
+                </article>
+
+                <article id="parse-tree-card" class="result-card" hidden>
+                    <div class="t19-heading">
+                        <div>
+                            <p class="step-label">Cây dẫn xuất</p>
+                            <h3>Cây phân tích cú pháp · CNF</h3>
+                        </div>
+                        <div class="tree-toolbar" role="group" aria-label="Thu phóng cây">
+                            <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ cây">−</button>
+                            <output id="tree-zoom-label" aria-live="polite">100%</output>
+                            <button id="tree-zoom-in" type="button" aria-label="Phóng to cây">+</button>
+                            <button id="tree-zoom-reset" type="button">Vừa khung</button>
+                        </div>
+                    </div>
+                    <p class="tree-help">Chọn nút bằng chuột hoặc phím Tab rồi Enter/Space.
+                        Khung cây có thể cuộn ngang và dọc.</p>
+                    <div class="tree-legend" aria-label="Chú giải cây">
+                        <span>● Biến</span><span class="leaf-key">● Terminal / ε</span>
+                        <span class="ambiguous-key">● Nhiều backpointer</span>
+                    </div>
+                    <p id="parse-tree-empty" class="t19-empty" role="status" hidden></p>
+                    <div id="parse-tree-layout" class="tree-layout" hidden>
+                        <div id="parse-tree-viewport" class="tree-viewport" tabindex="0"
+                             aria-label="Khung cây có thanh cuộn">
+                            <svg id="parse-tree-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+                        </div>
+                        <aside id="parse-tree-inspector" class="tree-inspector"
+                               aria-label="Chi tiết nút đang chọn" aria-live="polite"></aside>
+                    </div>
                 </article>
 
                 <article class="result-card">
@@ -291,8 +330,9 @@
         </p>
     </footer>
 
+    <script src="{{ url_for('static', filename='js/parse-tree.js', v='19') }}" defer></script>
     <script
-        src="{{ url_for('static', filename='js/app.js', v='7') }}"
+        src="{{ url_for('static', filename='js/app.js', v='19') }}"
         defer
     ></script>
 </body>

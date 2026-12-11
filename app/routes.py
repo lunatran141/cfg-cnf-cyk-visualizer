@@ -589,6 +589,7 @@ def _cyk_json_error(
                 "grammar": None,
                 "explanation": err_explanation.to_dict(),
                 "complexity": err_explanation.complexity.to_dict(),
+                "parse_tree": None,
             }
         ),
         status_code,
@@ -640,6 +641,7 @@ def api_cyk():
                         "grammar": None,
                         "explanation": err_explanation.to_dict(),
                         "complexity": err_explanation.complexity.to_dict(),
+                        "parse_tree": None,
                     }
                 ),
                 400,
@@ -668,6 +670,7 @@ def api_cyk():
                         "grammar": parsed.grammar.to_dict(),
                         "explanation": err_explanation.to_dict(),
                         "complexity": err_explanation.complexity.to_dict(),
+                        "parse_tree": None,
                     }
                 ),
                 400,
@@ -717,7 +720,7 @@ def api_cyk():
             }
         )
     except Exception:
-        return _json_error(
+        return _cyk_json_error(
             500,
             "INTERNAL_ERROR",
             "Đã xảy ra lỗi nội bộ khi chuẩn bị dữ liệu CYK.",
