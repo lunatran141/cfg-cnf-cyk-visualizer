@@ -119,20 +119,11 @@ def _build_fresh_start_reason(
     start_on_rhs: bool,
     force: bool = False,
 ) -> str | None:
-    """Tạo mô tả lý do cần sinh ký hiệu bắt đầu mới."""
+    """Tạo mô tả lý do cần sinh ký hiệu bắt đầu mới theo chuẩn Hopcroft."""
     if start_is_nullable and start_on_rhs:
         return (
             f"Ký hiệu bắt đầu {start_symbol} vừa sinh được ε "
             f"vừa xuất hiện ở vế phải."
-        )
-
-    if start_is_nullable:
-        return f"Ký hiệu bắt đầu {start_symbol} có thể sinh chuỗi rỗng ε."
-
-    if start_on_rhs:
-        return (
-            f"Ký hiệu bắt đầu {start_symbol} xuất hiện ở vế phải "
-            f"của luật sinh."
         )
 
     if force:
@@ -201,9 +192,8 @@ def addFreshStart(
 ) -> tuple[Grammar, bool, str | None]:
     """Tạo ký hiệu bắt đầu mới S0 không trùng tên khi cần mà không đổi L(G).
 
-    Tạo start symbol mới nếu:
-    - Ký hiệu bắt đầu S sinh được ε (S ∈ nullable), hoặc
-    - Ký hiệu bắt đầu S xuất hiện ở vế phải của ít nhất một luật sinh, hoặc
+    Theo chuẩn Hopcroft, chỉ tạo start symbol mới khi:
+    - Ký hiệu bắt đầu S vừa sinh được ε (S ∈ nullable) vừa xuất hiện ở vế phải, hoặc
     - Tham số force=True.
 
     Không làm thay đổi đối tượng Grammar đầu vào.
@@ -245,15 +235,15 @@ def addFreshStart(
 
 
 def removeEpsilon(grammar: Grammar) -> RemoveEpsilonResult:
-    """Loại bỏ các luật sinh ε và bảo toàn ngôn ngữ L(G).
+    """Loại bỏ các luật sinh ε theo chuẩn Hopcroft và bảo toàn ngôn ngữ L(G).
 
     Các bước chính:
     1. Tìm tập biến nullable bằng lặp điểm cố định.
-    2. Nếu ký hiệu bắt đầu S sinh ε hoặc xuất hiện ở vế phải, sinh ký hiệu
-       bắt đầu mới S0 không trùng tên.
+    2. Chỉ sinh ký hiệu bắt đầu mới S0 khi S vừa sinh ε vừa xuất hiện ở vế phải.
     3. Với mỗi luật A -> X1...Xk (khác ε), sinh mọi tổ hợp hợp lệ khi bỏ
        các biến nullable ở vế phải, loại bỏ tổ hợp rỗng và luật trùng.
-    4. Xóa toàn bộ luật sinh ε cũ; chỉ thêm S0 -> ε khi ngôn ngữ chứa ε.
+    4. Xóa các luật sinh ε vi phạm CNF; giữ (hoặc bổ sung) luật start -> ε
+       khi ε ∈ L(G).
 
     Hàm không làm thay đổi đối tượng Grammar đầu vào.
     """
@@ -325,12 +315,22 @@ def removeEpsilon(grammar: Grammar) -> RemoveEpsilonResult:
             f"Ký hiệu bắt đầu {old_start} chưa xuất hiện trong tập biến V."
         )
 
-    # Bước 3: Duyệt từng luật sinh, loại ε và sinh các biến thể hợp lệ.
+    keep_existing_start_epsilon = (
+        start_is_nullable
+        and not fresh_start_created
+        and EPSILON in grammar.productions.get(old_start, set())
+    )
+
+    # Bước 3: Duyệt từng luật sinh, loại ε vi phạm CNF và sinh các biến thể hợp lệ.
     for lhs in sorted(grammar.productions.keys()):
         original_rules = grammar.productions[lhs]
 
         for rhs in sorted(original_rules):
             if rhs == EPSILON:
+                if lhs == old_start and keep_existing_start_epsilon:
+                    new_grammar.add_production(lhs, EPSILON)
+                    continue
+
                 removed_rules.append(
                     RuleChange(
                         action="removed",
@@ -392,8 +392,8 @@ def removeEpsilon(grammar: Grammar) -> RemoveEpsilonResult:
                         )
                     )
 
-    # Bước 4: Bổ sung luật cho ký hiệu bắt đầu mới S0 (nếu đã tạo).
-    preserves_epsilon = False
+    # Bước 4: Bổ sung luật cho ký hiệu bắt đầu mới S0 (nếu đã tạo) và bảo toàn ε ∈ L(G).
+    preserves_epsilon = keep_existing_start_epsilon
     if fresh_start_created:
         new_grammar.add_production(new_start, (old_start,))
         added_rules.append(
@@ -405,20 +405,25 @@ def removeEpsilon(grammar: Grammar) -> RemoveEpsilonResult:
             )
         )
 
-        if start_is_nullable:
-            new_grammar.add_production(new_start, EPSILON)
-            preserves_epsilon = True
-            added_rules.append(
-                RuleChange(
-                    action="added",
-                    lhs=new_start,
-                    rhs=EPSILON,
-                    reason=(
-                        f"Giữ lại {new_start} -> ε để bảo toàn "
-                        f"chuỗi rỗng ε ∈ L(G)."
-                    ),
-                )
+    if start_is_nullable and not keep_existing_start_epsilon:
+        new_grammar.add_production(new_start, EPSILON)
+        preserves_epsilon = True
+        eps_reason = (
+            f"Giữ lại {new_start} -> ε để bảo toàn chuỗi rỗng ε ∈ L(G)."
+            if fresh_start_created
+            else (
+                f"Thêm {new_start} -> ε để bảo toàn chuỗi rỗng ε ∈ L(G) "
+                f"(không cần tạo biến bắt đầu mới vì {new_start} không xuất hiện ở vế phải)."
             )
+        )
+        added_rules.append(
+            RuleChange(
+                action="added",
+                lhs=new_start,
+                rhs=EPSILON,
+                reason=eps_reason,
+            )
+        )
 
     # Ghi cảnh báo các biến không còn luật sinh sau khi bỏ ε (để T07 xử lý).
     for variable in sorted(grammar.productions.keys()):

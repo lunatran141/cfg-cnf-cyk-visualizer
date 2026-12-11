@@ -99,12 +99,19 @@ def _build_parse_analysis(
     mixed_terminal_rules: list[str] = []
     long_rules: list[str] = []
 
+    start_on_rhs = any(
+        grammar.start_symbol in rhs
+        for rules in grammar.productions.values()
+        for rhs in rules
+    )
+
     for lhs in sorted(grammar.productions.keys()):
         for rhs in sorted(grammar.get_productions(lhs)):
             rhs_text = "ε" if rhs == EPSILON else " ".join(rhs)
             rule_text = f"{lhs} → {rhs_text}"
             if rhs == EPSILON:
-                epsilon_rules.append(rule_text)
+                if lhs != grammar.start_symbol or start_on_rhs:
+                    epsilon_rules.append(rule_text)
             elif is_unit_production(rhs, grammar.variables):
                 unit_rules.append(rule_text)
             if len(rhs) >= 2 and any(sym in grammar.terminals for sym in rhs):
@@ -208,9 +215,15 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
             + (f" ({eps_res.log.fresh_start_reason})." if eps_res.log.fresh_start_reason else ".")
         )
     if eps_res.log.preserves_epsilon:
-        eps_details.append(
-            f"Vì ε ∈ L(G), giữ lại luật {eps_res.log.new_start_symbol} → ε ở ký hiệu bắt đầu mới."
-        )
+        if eps_res.log.fresh_start_created:
+            eps_details.append(
+                f"Vì ε ∈ L(G), giữ lại luật {eps_res.log.new_start_symbol} → ε ở ký hiệu bắt đầu mới."
+            )
+        else:
+            eps_details.append(
+                f"Vì ε ∈ L(G) và {eps_res.log.new_start_symbol} không xuất hiện ở vế phải, "
+                f"giữ nguyên luật {eps_res.log.new_start_symbol} → ε theo chuẩn Hopcroft."
+            )
 
     eps_removed = [c.to_dict()["rule"].replace("->", "→") for c in eps_res.log.removed_rules]
     eps_added = [c.to_dict()["rule"].replace("->", "→") for c in eps_res.log.added_rules]
@@ -219,7 +232,10 @@ def _run_cnf_pipeline(grammar: Grammar) -> dict[str, Any]:
     if eps_added:
         eps_details.append("Sinh thêm các luật thay thế: " + ", ".join(eps_added) + ".")
     if not eps_removed and not eps_added and not eps_res.log.fresh_start_created:
-        eps_details.append("Văn phạm không có luật ε cần loại bỏ, giữ nguyên.")
+        if eps_res.log.preserves_epsilon:
+            eps_details.append("Không có luật ε vi phạm CNF cần loại bỏ, giữ nguyên.")
+        else:
+            eps_details.append("Văn phạm không có luật ε cần loại bỏ, giữ nguyên.")
 
     # --- Chi tiết Bước 2: Loại bỏ luật sinh đơn vị ---
     unit_details: list[str] = []

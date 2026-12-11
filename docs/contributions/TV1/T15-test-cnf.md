@@ -79,21 +79,20 @@ S → a S b | a b
 File mở trực tiếp bằng JFLAP:
 `docs/contributions/TV1/evidence/T15/jflap/t15-source.jff`.
 
-Kết quả của chương trình:
+Kết quả của chương trình (theo chuẩn Hopcroft, không cần tạo `S0` vì văn phạm không sinh `ε`):
 
 ```text
-Start: S0
-S0 → T_A B2 | T_A T_B
-S  → T_A B1 | T_A T_B
-B1 → S T_B
-B2 → S T_B
+Start: S
+S   → T_A B1 | T_A T_B
+B1  → S T_B
 T_A → a
 T_B → b
 ```
 
 Khi so với JFLAP, tên biến trung gian có thể khác. Tiêu chí giống nhau là
 mọi luật có dạng `A → BC` hoặc `A → a` và membership của các chuỗi mẫu được
-bảo toàn. Ảnh JFLAP thật được lưu trong thư mục evidence sau khi chạy GUI.
+bảo toàn. Ảnh JFLAP thật và ảnh output pipeline mới nhất (5 luật, start `S`)
+sẽ được cập nhật trong thư mục evidence sau khi chạy GUI.
 
 ## 7. Minh chứng
 

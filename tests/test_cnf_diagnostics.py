@@ -407,15 +407,22 @@ class TestErrorAndEdgeCaseDiagnostics:
         assert any("[validate_cnf]" in w for w in trace.warnings)
 
     def test_epsilon_only_language_preserves_start_epsilon_with_warnings(self):
-        trace = convert_cfg_text_to_cnf_with_trace("S -> ε")
+        # Theo Hopcroft, S -> ε (S không ở vế phải) đã hợp lệ CNF, không tạo S0.
+        direct = convert_cfg_text_to_cnf_with_trace("S -> ε")
+        assert direct.success
+        assert direct.is_cnf
+        assert direct.output_grammar is not None
+        assert direct.output_grammar.start_symbol == "S"
+        assert direct.output_grammar.productions == {"S": {EPSILON}}
 
-        assert trace.success
-        assert trace.is_cnf
-        assert trace.output_grammar is not None
-        assert trace.output_grammar.productions == {
-            trace.output_grammar.start_symbol: {EPSILON}
-        }
-        assert any("[remove_epsilon]" in w for w in trace.warnings)
+        # Khi S nullable gián tiếp qua A -> ε, biến A mất hết luật sẽ sinh warning.
+        indirect = convert_cfg_text_to_cnf_with_trace("S -> A\nA -> ε")
+        assert indirect.success
+        assert indirect.is_cnf
+        assert indirect.output_grammar is not None
+        assert indirect.output_grammar.start_symbol == "S"
+        assert indirect.output_grammar.productions == {"S": {EPSILON}}
+        assert any("[remove_epsilon]" in w for w in indirect.warnings)
 
 
 class TestFullPipelineTraceAndContract:

@@ -44,7 +44,7 @@ Một văn phạm phi ngữ cảnh $G = (V, \Sigma, P, S)$ ở **Dạng chuẩn 
 
 1. **Ký hiệu bắt đầu $S$ xuất hiện ở vế phải (chuẩn Hopcroft vs Sipser):**
    - Trong tài liệu của Hopcroft, Motwani & Ullman [2], luật $S \to SA$ **vẫn hợp lệ** nếu văn phạm **không có** $S \to \varepsilon$. Chỉ khi tồn tại đồng thời $S \to \varepsilon$ và $S$ nằm ở vế phải thì mới có nguy cơ sinh $\varepsilon$ ở giữa dẫn xuất, nên validator báo lỗi `START_ON_RHS_WITH_EPSILON`.
-   - Khác biệt với chuẩn Sipser chặt [1] (cấm $S$ ở vế phải trong mọi trường hợp): thực tế pipeline của nhóm đã gọi `addFreshStart` trong `removeEpsilon` (T04) để tạo `S0` mỗi khi $S \in \text{nullable}$ hoặc $S$ ở vế phải, nên đầu ra toàn pipeline thỏa cả hai chuẩn.
+   - Khác biệt với chuẩn Sipser chặt [1] (cấm $S$ ở vế phải trong mọi trường hợp): pipeline của nhóm áp dụng thống nhất chuẩn **Hopcroft** ở cả `removeEpsilon` (T04) lẫn `validateCNF` (T09) — chỉ sinh `S0` khi $S \in \text{nullable}$ **và** $S$ xuất hiện ở vế phải, nên vừa giữ văn phạm CNF gọn nhất vừa đảm bảo $\varepsilon \in L(G)$ an toàn cho CYK.
 2. **Văn phạm rỗng / ngôn ngữ rỗng ($P = \emptyset$):**
    - Ví dụ `Grammar()` hoặc kết quả `removeUseless` của văn phạm chu trình `S -> A, A -> B, B -> A` (`V = {S}, P = {}`).
    - Validator trả `is_cnf = True` (vì không có luật nào vi phạm dạng CNF) kèm cảnh báo rõ trong `warnings` để bước CYK phía sau vẫn xử lý an toàn và kết luận *Rejected*.
@@ -314,7 +314,7 @@ Output thực tế của `validateCNF(grammar).to_dict()`:
 ## 9. Nội dung chuẩn bị bảo vệ cá nhân (TV2)
 
 1. Ba điều kiện của Dạng chuẩn Chomsky và lý do cần điều kiện phụ "$S$ không xuất hiện ở vế phải khi có $S \to \varepsilon$".
-2. So sánh chuẩn Hopcroft (đang cài) và chuẩn Sipser chặt; giải thích vì sao đầu ra pipeline T04–T08 thỏa cả hai.
+2. So sánh chuẩn Hopcroft (đang cài thống nhất ở T04 và T09) với chuẩn Sipser chặt; giải thích vì sao chỉ cần tạo `S0` khi $S \in \text{nullable}$ và $S$ xuất hiện ở vế phải.
 3. Lý do coi văn phạm rỗng / ngôn ngữ rỗng ($P = \emptyset$) là `is_cnf = True` kèm `warnings` thay vì báo lỗi.
 4. Giải thích cách `validateCNF` phân biệt `fix_step` cho luật dài `len(rhs) >= 3` (`replaceTerminals` khi còn terminal vs `binarize` khi thuần biến).
 5. Cách xử lý khi một luật có nhiều lỗi đồng thời (ví dụ `INVALID_LHS` + `LONG_RHS`) và lý do `violation_count` có thể lớn hơn `invalid_rules`.
