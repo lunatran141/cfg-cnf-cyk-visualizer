@@ -1,0 +1,284 @@
+[
+  {
+    "id": "T22-01",
+    "module": "parser",
+    "description": "Parse CFG hop le",
+    "grammar": "S -> AB\nA -> a\nB -> b",
+    "expected": {
+      "success": true,
+      "variables": ["A", "B", "S"],
+      "terminals": ["a", "b"],
+      "production_count": 3
+    }
+  },
+  {
+    "id": "T22-02",
+    "module": "parser",
+    "description": "Chuan hoa Unicode arrow",
+    "grammar": "S → a | b",
+    "expected": {
+      "success": true,
+      "variables": ["S"],
+      "terminals": ["a", "b"],
+      "production_count": 2
+    }
+  },
+  {
+    "id": "T22-03",
+    "module": "parser",
+    "description": "Thieu dau mui ten",
+    "grammar": "S a",
+    "expected": {
+      "success": false,
+      "error_code": "MISSING_ARROW"
+    }
+  },
+  {
+    "id": "T22-04",
+    "module": "parser",
+    "description": "Bien chua duoc dinh nghia",
+    "grammar": "S -> A",
+    "expected": {
+      "success": false,
+      "error_code": "UNDEFINED_VARIABLE"
+    }
+  },
+  {
+    "id": "T22-05",
+    "module": "parser",
+    "description": "Start symbol khong hop le",
+    "grammar": "S -> a",
+    "start_symbol": "X",
+    "expected": {
+      "success": false,
+      "error_code": "INVALID_START_SYMBOL"
+    }
+  },
+  {
+    "id": "T22-06",
+    "module": "cnf",
+    "description": "Loai epsilon va bao toan chuoi rong",
+    "grammar": "S -> AB\nA -> a | ε\nB -> b | ε",
+    "expected": {
+      "accepted_words": ["", "a", "b", "ab"],
+      "rejected_words": ["ba", "aa", "bb"]
+    }
+  },
+  {
+    "id": "T22-07",
+    "module": "cnf",
+    "description": "Loai chuoi luat sinh don vi",
+    "grammar": "S -> A\nA -> B\nB -> a",
+    "expected": {
+      "accepted_words": ["a"],
+      "rejected_words": ["", "aa", "b"],
+      "variables": ["S"]
+    }
+  },
+  {
+    "id": "T22-08",
+    "module": "cnf",
+    "description": "Loai bien non-generating",
+    "grammar": "S -> AB | a\nA -> b\nB -> B",
+    "expected": {
+      "accepted_words": ["a"],
+      "rejected_words": ["b", "ab"],
+      "variables": ["S"]
+    }
+  },
+  {
+    "id": "T22-09",
+    "module": "cnf",
+    "description": "Loai ky hieu unreachable",
+    "grammar": "S -> a\nA -> b",
+    "expected": {
+      "accepted_words": ["a"],
+      "rejected_words": ["b"],
+      "variables": ["S"],
+      "terminals": ["a"]
+    }
+  },
+  {
+    "id": "T22-10",
+    "module": "cnf",
+    "description": "Thay terminal trong luat dai",
+    "grammar": "S -> aB\nB -> b",
+    "expected": {
+      "accepted_words": ["ab"],
+      "rejected_words": ["a", "b", "ba"]
+    }
+  },
+  {
+    "id": "T22-11",
+    "module": "cnf",
+    "description": "Nhi phan hoa luat sinh",
+    "grammar": "S -> ABCD\nA -> a\nB -> b\nC -> c\nD -> d",
+    "expected": {
+      "accepted_words": ["abcd"],
+      "rejected_words": ["abc", "dcba", "ab"]
+    }
+  },
+  {
+    "id": "T22-12",
+    "module": "cnf",
+    "description": "Grammar da o dang CNF",
+    "grammar": "S -> AB\nA -> a\nB -> b",
+    "expected": {
+      "accepted_words": ["ab"],
+      "rejected_words": ["ba", "a"],
+      "unchanged": true
+    }
+  },
+  {
+    "id": "T22-13",
+    "module": "cnf",
+    "description": "Ngon ngu rong",
+    "grammar": "S -> A\nA -> B\nB -> A",
+    "expected": {
+      "accepted_words": [],
+      "rejected_words": ["", "a", "ab"],
+      "production_count": 0
+    }
+  },
+  {
+    "id": "T22-14",
+    "module": "cyk",
+    "description": "Chuoi hop le",
+    "grammar": "S -> aSb | ε",
+    "word": "aabb",
+    "expected": {
+      "accepted": true,
+      "tokens": ["a", "a", "b", "b"]
+    }
+  },
+  {
+    "id": "T22-15",
+    "module": "cyk",
+    "description": "Chuoi khong hop le",
+    "grammar": "S -> aSb | ε",
+    "word": "aab",
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "T22-16",
+    "module": "cyk",
+    "description": "Chap nhan epsilon",
+    "grammar": "S -> a | ε",
+    "word": "",
+    "expected": {
+      "accepted": true,
+      "tokens": []
+    }
+  },
+  {
+    "id": "T22-17",
+    "module": "cyk",
+    "description": "Tu choi epsilon",
+    "grammar": "S -> a",
+    "word": "",
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "T22-18",
+    "module": "cyk",
+    "description": "Terminal nhieu ky tu",
+    "grammar": "S -> AB\nA -> id\nB -> num",
+    "word": "id num",
+    "expected": {
+      "accepted": true,
+      "tokens": ["id", "num"]
+    }
+  },
+  {
+    "id": "T22-19",
+    "module": "cyk",
+    "description": "Van pham mo ho",
+    "grammar": "S -> SS | a",
+    "word": "aaa",
+    "expected": {
+      "accepted": true,
+      "tokens": ["a", "a", "a"]
+    }
+  },
+  {
+    "id": "T22-20",
+    "module": "cyk",
+    "description": "Kiem tra terminal yield cua parse tree",
+    "grammar": "S -> ABC\nA -> a\nB -> b\nC -> c",
+    "word": "abc",
+    "expected": {
+      "accepted": true,
+      "tokens": ["a", "b", "c"]
+    }
+  },
+  {
+    "id": "T22-21",
+    "module": "cyk",
+    "description": "Token ngoai bang chu cai",
+    "grammar": "S -> a",
+    "word": "x",
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "T22-22",
+    "module": "api",
+    "description": "API Parser",
+    "endpoint": "/api/parse",
+    "grammar": "S -> a",
+    "word": "a",
+    "expected": {
+      "status_code": 200,
+      "success": true
+    }
+  },
+  {
+    "id": "T22-23",
+    "module": "api",
+    "description": "API CNF",
+    "endpoint": "/api/cnf",
+    "grammar": "S -> ABC\nA -> a\nB -> b\nC -> c",
+    "word": "abc",
+    "expected": {
+      "status_code": 200,
+      "success": true,
+      "is_cnf": true
+    }
+  },
+  {
+    "id": "T22-24",
+    "module": "api",
+    "description": "API CYK",
+    "endpoint": "/api/cyk",
+    "grammar": "S -> aSb | ε",
+    "word": "aabb",
+    "expected": {
+      "status_code": 200,
+      "success": true,
+      "is_cnf": true,
+      "accepted": true,
+      "has_parse_tree": true
+    }
+  },
+  {
+    "id": "T22-25",
+    "module": "api",
+    "description": "Phuc hoi sau request loi",
+    "endpoint": "/api/cyk",
+    "grammar": "S -> a",
+    "word": "a",
+    "invalid_grammar": "S a",
+    "expected": {
+      "status_code": 200,
+      "success": true,
+      "accepted": true,
+      "has_parse_tree": true,
+      "recovery_error": "MISSING_ARROW"
+    }
+  }
+]
