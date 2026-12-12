@@ -83,7 +83,7 @@ cộng thêm bộ nhớ trace/backpointer.
 ## 8. Minh chứng
 
 - [x] Test riêng T14: **27 passed**.
-- [x] Toàn bộ dự án: **578 passed**.
+- [x] Toàn bộ dự án tại lần kiểm chứng lại: **816 passed**.
 - [ ] Pull request đã merge.
 - [ ] GitHub Actions xanh.
 
@@ -95,7 +95,7 @@ cộng thêm bộ nhớ trace/backpointer.
 
 ### Toàn bộ test dự án
 
-![578 test của dự án chạy thành công](evidence/T14/02-all-tests-passed.png)
+![816 test của dự án chạy thành công](evidence/T14/02-all-tests-passed.png)
 
 ### Bảng CYK thực tế cho chuỗi baaba
 

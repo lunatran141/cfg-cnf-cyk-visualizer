@@ -57,7 +57,7 @@ biến phụ phải giống tuyệt đối.
 ## 5. Kết quả tự động
 
 - Test riêng T15: **28 passed / 0 failed — Pass rate 100%**.
-- Toàn bộ dự án: **608 passed / 0 failed — Pass rate 100%**.
+- Toàn bộ dự án tại lần kiểm chứng lại: **816 passed / 0 failed — Pass rate 100%**.
 - Không phát hiện hồi quy trong các task T01–T14.
 - `git diff --check`: không có lỗi whitespace.
 
@@ -107,7 +107,7 @@ So sánh giữa chương trình và JFLAP 7.1:
 ## 7. Minh chứng
 
 - [x] Test riêng T15 chạy thành công (`28 passed`).
-- [x] Toàn bộ test dự án chạy thành công (`608 passed`).
+- [x] Toàn bộ test dự án chạy thành công (`816 passed`).
 - [x] Đối chiếu trực tiếp bằng JFLAP 7.1.
 - [x] Pull request đã merge (PR #27, PR #28).
 - [x] GitHub Actions xanh (PR #27, PR #28).

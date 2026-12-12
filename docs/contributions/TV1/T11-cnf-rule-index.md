@@ -184,7 +184,7 @@ pytest -q
 ## 11. Kết quả thực tế
 
 - Test riêng T11: `24 passed`.
-- Toàn bộ dự án: `481 passed`.
+- Toàn bộ dự án tại lần kiểm chứng lại: `816 passed`.
 - `git diff --check`: đạt, không có lỗi whitespace.
 - Không phát hiện regression ở các module T01–T10.
 
@@ -205,4 +205,4 @@ Hai ảnh PR và CI chỉ được thêm sau khi có kết quả thật trên Gi
 
 ### Toàn bộ test dự án
 
-![Toàn bộ dự án - 481 test passed](evidence/T11/02-all-tests-passed.png)
+![Toàn bộ dự án - 816 test passed](evidence/T11/02-all-tests-passed.png)
