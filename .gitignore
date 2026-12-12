@@ -37,3 +37,5 @@ Thumbs.db
 
 # Logs
 *.log
+# T22 generated test reports
+/reports/
