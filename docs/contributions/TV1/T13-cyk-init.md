@@ -111,7 +111,7 @@ Bộ test `tests/test_cyk_initialization.py` bao phủ:
 Kết quả kiểm tra tại thời điểm hoàn thành code:
 
 - Test riêng T13: **23 passed**.
-- Toàn bộ dự án: **551 passed**.
+- Toàn bộ dự án tại lần kiểm chứng lại: **816 passed**.
 
 ## 6. Minh chứng
 
@@ -128,4 +128,4 @@ Kết quả kiểm tra tại thời điểm hoàn thành code:
 
 ### Toàn bộ test dự án
 
-![551 test của dự án đã chạy thành công](evidence/T13/02-all-tests-passed.png)
+![816 test của dự án đã chạy thành công](evidence/T13/02-all-tests-passed.png)
