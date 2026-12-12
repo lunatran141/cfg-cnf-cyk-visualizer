@@ -165,10 +165,17 @@
         if (className) item.className = className;
         return item;
     };
-    const setText = values => values.length ? `{ ${values.join(", ")} }` : "∅";
+    const setText = values => values.length ? `{${values.join(", ")}}` : "∅";
     const statusText = status => ({ pending: "Chưa xét", partial: "Đang xét", complete: "Đã xét" })[status];
-    function fact(list, name, value) {
-        list.append(el("dt", name), el("dd", value));
+    function setFormal(element, text) {
+        if (host.FormalText?.render) host.FormalText.render(element, text);
+        else element.textContent = String(text);
+    }
+    function fact(list, name, value, formatted = false) {
+        const dd = el("dd");
+        if (formatted) setFormal(dd, value);
+        else dd.textContent = String(value);
+        list.append(el("dt", name), dd);
     }
 
     function renderInspector() {
@@ -182,9 +189,9 @@
         fact(facts, "Trạng thái", statusText(view.status));
         fact(facts, "start (từ 0)", view.start);
         fact(facts, "length (độ dài)", view.length);
-        fact(facts, "Đoạn [i, j] theo slide", `[${view.start + 1}, ${view.start + view.length}]`);
+        fact(facts, "Đoạn con [i, j] (đánh số từ 1)", `[${view.start + 1}, ${view.start + view.length}]`);
         fact(facts, "Chuỗi con", model.tokens.slice(view.start, view.start + view.length).join(" "));
-        fact(facts, "Tập biến hiện tại", view.status === "pending" ? "Chưa xét" : setText(view.variables));
+        fact(facts, "Tập biến hiện tại", view.status === "pending" ? "Chưa xét" : setText(view.variables), view.status !== "pending");
         if (view.length > 1) fact(facts, "Điểm chia đã xét", `${view.splitsSeen}/${view.length - 1}`);
         panel.append(facts);
         if (view.status === "pending") {
@@ -206,14 +213,21 @@
         const list = el("ul", undefined, "cyk-entry-list");
         for (const entry of view.entries) {
             const item = el("li");
-            item.append(el("strong", ruleText(entry)));
+            const ruleEl = el("strong");
+            setFormal(ruleEl, ruleText(entry));
+            item.append(ruleEl);
             if (entry.source === "terminal") {
-                item.append(el("p", `Token ${entry.start + 1} là “${entry.token}”. Theo luật trên, thêm ${entry.variable} vào ${cellText(entry)}.`));
+                const desc = el("p");
+                setFormal(desc, `Token ${entry.start + 1} là “${entry.token}”. Theo luật trên, thêm ${entry.variable} vào ${cellText(entry)}.`);
+                item.append(desc);
             } else {
                 const left = { start: entry.start, length: entry.split };
                 const right = { start: entry.start + entry.split, length: entry.length - entry.split };
-                item.append(el("p", `split = ${entry.split} · Trái: ${cellText(left)} chứa ${entry.left_variable} · Phải: ${cellText(right)} chứa ${entry.right_variable}.`));
-                item.append(el("p", `Theo backpointer của luật trên, ghi nhận ${entry.variable} tại ${cellText(entry)}.`));
+                const splitDesc = el("p");
+                setFormal(splitDesc, `split = ${entry.split} · Trái: ${cellText(left)} chứa ${entry.left_variable} · Phải: ${cellText(right)} chứa ${entry.right_variable}.`);
+                const reasonDesc = el("p");
+                setFormal(reasonDesc, `Theo backpointer của luật trên, ghi nhận ${entry.variable} tại ${cellText(entry)}.`);
+                item.append(splitDesc, reasonDesc);
             }
             list.append(item);
         }
@@ -241,7 +255,9 @@
             button.className = "cyk-table-cell " + (roles.get(id) || "") +
                 (id === selectedKey ? " is-selected" : "") +
                 (view.status === "pending" ? " is-pending" : !view.variables.length ? " is-empty" : "");
-            button.querySelector(".cyk-cell-values").textContent = view.status === "pending" ? "—" : setText(view.variables);
+            const valuesEl = button.querySelector(".cyk-cell-values");
+            if (view.status === "pending") valuesEl.textContent = "—";
+            else setFormal(valuesEl, setText(view.variables));
             button.querySelector(".cyk-cell-status").textContent = statusText(view.status);
             button.setAttribute("aria-pressed", String(id === selectedKey));
             button.setAttribute("aria-label", `${cellText(view)}, đoạn [${view.start + 1}, ${view.start + view.length}], ${statusText(view.status)}${view.status === "pending" ? "" : ", " + setText(view.variables)}`);
@@ -253,11 +269,11 @@
         $("cyk-step-next").disabled = model.cursor === model.total;
         $("cyk-step-reset").disabled = model.cursor === 0;
         $("cyk-step-finish").disabled = model.cursor === model.total;
-        $("cyk-step-message").textContent = current ?
+        setFormal($("cyk-step-message"), current ?
             `${cellText(current)} · ${current.split === null ? "Xét token “" + model.tokens[current.start] + "”" : "split = " + current.split + "; trái " + cellText(current.left) + ", phải " + cellText(current.right)}. ` +
             (current.entries.length ? `Ghi nhận ${current.entries.length} backpointer: ${sorted(new Set(current.entries.map(entry => entry.variable))).join(", ")}.` :
                 "Không có phép thêm biến được ghi nhận tại bước này.") :
-            "Chưa xét ô nào. Chọn Tiếp theo để bắt đầu hoặc Xem toàn bộ để xem bảng cuối.";
+            "Chưa xét ô nào. Chọn Tiếp theo để bắt đầu hoặc Xem toàn bộ để xem bảng cuối.");
         renderInspector();
     }
 
@@ -272,7 +288,7 @@
         const model = state.model;
         const board = $("cyk-table-grid");
         board.replaceChildren();
-        board.style.gridTemplateColumns = `54px repeat(${2 * model.n}, 44px)`;
+        board.style.gridTemplateColumns = `58px repeat(${2 * model.n}, 52px)`;
         const fragment = document.createDocumentFragment();
         for (let length = model.n; length >= 1; length -= 1) {
             const label = el("span", `l = ${length}`, "cyk-length-label");
@@ -316,11 +332,19 @@
         board.append(fragment);
     }
 
+    function scrollSelectedIntoView() {
+        if (!state.selected) return;
+        const btn = state.buttons.get(key(state.selected.start, state.selected.length));
+        if (btn && typeof btn.scrollIntoView === "function") {
+            btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+    }
     function advance() {
         if (!state.model?.n) return;
         const step = nextStep(state.model);
         if (step) state.selected = { start: step.start, length: step.length };
         refresh();
+        scrollSelectedIntoView();
     }
     function back() {
         if (!state.model?.n) return;
@@ -328,6 +352,7 @@
         const current = stepAt(state.model, state.model.cursor);
         state.selected = current ? { start: current.start, length: current.length } : { start: 0, length: 1 };
         refresh();
+        scrollSelectedIntoView();
     }
     function restart() {
         if (!state.model?.n) return;
@@ -372,7 +397,7 @@
             return;
         }
         if (!state.model.n) {
-            $("cyk-table-empty").textContent = "Chuỗi rỗng ε có 0 token nên không tạo bảng tam giác hoặc ô DP. Xem kết luận và cây ở phần giải thích.";
+            $("cyk-table-empty").textContent = "Chuỗi rỗng ε có 0 token nên không tạo bảng tam giác hoặc ô DP. Xem kết luận ở phần giải thích phía trên và cây dẫn xuất bên dưới.";
             $("cyk-table-empty").hidden = false;
             return;
         }

@@ -16,9 +16,9 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css', v='19') }}"
+        href="{{ url_for('static', filename='css/style.css', v='21') }}"
     >
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyk-table.css', v='20') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyk-table.css', v='21') }}">
 </head>
 
 <body>
@@ -256,8 +256,10 @@
                 <article id="cyk-card" class="result-card cyk-card" hidden>
                     <div class="t19-heading">
                         <h3>Giải thích kết quả CYK</h3>
-                        <span id="cyk-membership-badge" class="t19-badge" role="status"></span>
-                        <span id="cyk-ambiguity-badge" class="t19-badge ambiguous" hidden>Mơ hồ</span>
+                        <div class="t19-badges">
+                            <span id="cyk-membership-badge" class="t19-badge" role="status"></span>
+                            <span id="cyk-ambiguity-badge" class="t19-badge ambiguous" hidden>Mơ hồ</span>
+                        </div>
                     </div>
                     <p id="cyk-status-message"></p>
                     <div id="cyk-explanation-details"></div>
@@ -361,10 +363,10 @@
         </p>
     </footer>
 
-    <script src="{{ url_for('static', filename='js/parse-tree.js', v='19') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/cyk-table.js', v='20') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/parse-tree.js', v='21') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/cyk-table.js', v='21') }}" defer></script>
     <script
-        src="{{ url_for('static', filename='js/app.js', v='20') }}"
+        src="{{ url_for('static', filename='js/app.js', v='21') }}"
         defer
     ></script>
 </body>
