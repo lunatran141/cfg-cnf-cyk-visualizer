@@ -18,6 +18,7 @@
         rel="stylesheet"
         href="{{ url_for('static', filename='css/style.css', v='19') }}"
     >
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyk-table.css', v='20') }}">
 </head>
 
 <body>
@@ -266,6 +267,36 @@
                     </details>
                 </article>
 
+                <article id="cyk-table-card" class="result-card" hidden>
+                    <div class="cyk-table-heading">
+                        <h3>Bảng CYK · Từng bước</h3>
+                        <div class="cyk-step-controls" role="group" aria-label="Điều khiển từng bước CYK">
+                            <button id="cyk-step-prev" type="button" disabled>Trước</button>
+                            <button id="cyk-step-next" type="button" disabled>Tiếp theo</button>
+                            <button id="cyk-step-reset" type="button" disabled>Reset bước</button>
+                            <button id="cyk-step-finish" type="button" disabled>Xem toàn bộ</button>
+                        </div>
+                    </div>
+                    <output id="cyk-step-progress" class="cyk-step-progress" aria-live="polite">Bước 0/0</output>
+                    <p class="cyk-table-help">Kết luận phía trên là kết quả cuối. Bảng dưới trình diễn từng token
+                        hoặc điểm chia. Chọn ô để xem luật; dùng Tab, Enter/Space hoặc các phím mũi tên để di chuyển.</p>
+                    <div class="cyk-table-legend" aria-label="Chú giải bảng CYK">
+                        <span><i class="target-key" aria-hidden="true"></i>Ô đang xét</span>
+                        <span><i class="left-key" aria-hidden="true"></i>Nguồn trái</span>
+                        <span><i class="right-key" aria-hidden="true"></i>Nguồn phải</span>
+                        <span><i class="selected-key" aria-hidden="true"></i>Ô đang chọn</span>
+                        <span>— Chưa xét · ∅ Tập biến rỗng</span>
+                    </div>
+                    <p id="cyk-step-message" class="cyk-step-message" role="status"></p>
+                    <p id="cyk-table-empty" class="cyk-table-empty" role="status" hidden></p>
+                    <div id="cyk-table-layout" class="cyk-table-layout" hidden>
+                        <div id="cyk-table-viewport" class="cyk-table-viewport" tabindex="0" aria-label="Khung bảng CYK có thanh cuộn">
+                            <div id="cyk-table-grid" class="cyk-triangle" role="group" aria-label="Bảng tam giác CYK"></div>
+                        </div>
+                        <aside id="cyk-cell-inspector" class="cyk-cell-inspector" aria-label="Chi tiết ô CYK đang chọn" aria-live="polite"></aside>
+                    </div>
+                </article>
+
                 <article id="parse-tree-card" class="result-card" hidden>
                     <div class="t19-heading">
                         <div>
@@ -331,8 +362,9 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/parse-tree.js', v='19') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/cyk-table.js', v='20') }}" defer></script>
     <script
-        src="{{ url_for('static', filename='js/app.js', v='19') }}"
+        src="{{ url_for('static', filename='js/app.js', v='20') }}"
         defer
     ></script>
 </body>

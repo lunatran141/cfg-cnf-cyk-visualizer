@@ -242,6 +242,7 @@ function clearFieldErrors() {
  */
 function markInputChanged() {
     invalidatePendingRequest();
+    window.CYKTableView?.reset();
     window.ParseTreeView?.reset();
 
     if (!resultContent.hidden || !errorPanel.hidden) {
@@ -258,6 +259,7 @@ function markInputChanged() {
  */
 function showWaitingState() {
     invalidatePendingRequest();
+    window.CYKTableView?.reset();
     window.ParseTreeView?.reset();
 
     activeErrorLines = new Set();
@@ -301,6 +303,7 @@ function focusGrammarLine(lineNumber) {
  * Hiển thị danh sách lỗi cú pháp theo dòng mà vẫn giữ nguyên input người dùng.
  */
 function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
+    window.CYKTableView?.reset();
     window.ParseTreeView?.reset();
 
     emptyResult.hidden = true;
@@ -517,8 +520,10 @@ function showSuccessResult(data, mode) {
     }
 
     if (mode === "cyk") {
+        window.CYKTableView?.render(data);
         window.ParseTreeView?.render(data);
     } else {
+        window.CYKTableView?.reset();
         window.ParseTreeView?.reset();
     }
 }
@@ -571,6 +576,7 @@ async function submitAction(mode) {
     const version = ++requestVersion;
     const controller = new AbortController();
     activeController = controller;
+    window.CYKTableView?.reset();
     window.ParseTreeView?.reset();
     setBusyState(true);
 
