@@ -12,6 +12,96 @@
         START_SYMBOL_MISSING: "Ô đích thiếu ký hiệu bắt đầu",
         REJECTED: "Không thể dẫn xuất chuỗi",
     };
+    const SOURCE_LABELS = {
+        binary: "Luật nhị phân (A → BC)",
+        terminal: "Luật kết thúc (A → a)",
+        epsilon: "Luật rỗng (S → ε)",
+        token: "Ký hiệu kết thúc (lá)",
+    };
+    const SYMBOL_SUBSCRIPT_RE =
+        /(^|[^A-Za-z0-9_])(?:([A-Z][0-9]*)((?:_[A-Z0-9]+)+)('*)|([A-Z])([0-9]+)('*))(?![A-Za-z0-9_])/g;
+
+    function normalizeArrows(text) {
+        return String(text).replace(/\s->\s/g, " → ");
+    }
+
+    function renderFormalText(element, rawText) {
+        element.textContent = "";
+        if (rawText === null || rawText === undefined || rawText === "") return;
+        const text = normalizeArrows(rawText);
+        const fragment = document.createDocumentFragment();
+        let lastIndex = 0;
+        SYMBOL_SUBSCRIPT_RE.lastIndex = 0;
+        let match = SYMBOL_SUBSCRIPT_RE.exec(text);
+        while (match !== null) {
+            const [fullMatch, prefix, underBase, underRest, underPrime, numBase, numDigits, numPrime] = match;
+            const matchStart = match.index;
+            if (matchStart > lastIndex) {
+                fragment.appendChild(document.createTextNode(text.slice(lastIndex, matchStart)));
+            }
+            if (prefix) {
+                fragment.appendChild(document.createTextNode(prefix));
+            }
+            const base = underBase || numBase;
+            const subText = underRest
+                ? underRest.slice(1).replace(/_/g, "").toLowerCase()
+                : numDigits;
+            const primes = underPrime || numPrime || "";
+            fragment.appendChild(document.createTextNode(base));
+            const sub = document.createElement("sub");
+            sub.className = "sym-sub";
+            sub.textContent = subText;
+            fragment.appendChild(sub);
+            if (primes) {
+                fragment.appendChild(document.createTextNode(primes));
+            }
+            lastIndex = matchStart + fullMatch.length;
+            match = SYMBOL_SUBSCRIPT_RE.exec(text);
+        }
+        if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+        }
+        element.appendChild(fragment);
+    }
+
+    function renderSvgSymbol(textEl, symbol) {
+        textEl.textContent = "";
+        const chars = Array.from(String(symbol || ""));
+        const label = chars.length > 22 ? chars.slice(0, 21).join("") + "…" : String(symbol || "");
+        SYMBOL_SUBSCRIPT_RE.lastIndex = 0;
+        const match = SYMBOL_SUBSCRIPT_RE.exec(label);
+        if (!match || match.index !== 0 || match[0] !== label) {
+            textEl.textContent = label;
+            return;
+        }
+        const [, prefix, underBase, underRest, underPrime, numBase, numDigits, numPrime] = match;
+        const base = (prefix || "") + (underBase || numBase);
+        const subText = underRest
+            ? underRest.slice(1).replace(/_/g, "").toLowerCase()
+            : numDigits;
+        const primes = underPrime || numPrime || "";
+        textEl.appendChild(document.createTextNode(base));
+        const tspan = svgEl("tspan", { "baseline-shift": "sub", "font-size": "0.72em" });
+        tspan.textContent = subText;
+        textEl.appendChild(tspan);
+        if (primes) {
+            textEl.appendChild(document.createTextNode(primes));
+        }
+    }
+
+    function formatRejectionMessage(reason, tokenCount) {
+        if (reason.code === "EMPTY_BASE_CELL" &&
+            Array.isArray(reason.details?.empty_base_positions) &&
+            reason.details.empty_base_positions.length) {
+            const parts = reason.details.empty_base_positions.map(item =>
+                `vị trí ${item.index + 1} ('${item.token}') tại ô T[${item.index}, 1]`);
+            const count = reason.details.empty_base_positions.length;
+            const spanText = Number.isInteger(tokenCount) && tokenCount > 0 ? `T[0, ${tokenCount}]` : "ô đích";
+            return `Hàng cơ sở (độ dài 1) có ${count} ô rỗng tại: ${parts.join(", ")}, nên không thể ghép lên ${spanText}.`;
+        }
+        return reason.message || "";
+    }
+
     const key = (start, length, symbol) => JSON.stringify([start, length, symbol]);
     const rhsText = (rhs) => Array.isArray(rhs) ? (rhs.length ? rhs.join(" ") : "ε") : "—";
     const production = (node) => node.rule_rhs === null || node.rule_rhs === undefined
@@ -89,8 +179,29 @@
         Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, String(value)));
         return element;
     }
-    function fact(list, name, value) {
-        list.append(el("dt", name), el("dd", value === null || value === undefined ? "—" : value));
+    function fact(list, name, value, formatted = false) {
+        const dd = el("dd");
+        if (value === null || value === undefined) {
+            dd.textContent = "—";
+        } else if (formatted) {
+            renderFormalText(dd, String(value));
+        } else {
+            dd.textContent = String(value);
+        }
+        list.append(el("dt", name), dd);
+    }
+    function statItem(name, value, formatted = false) {
+        const box = el("div", undefined, "t19-stat");
+        const dd = el("dd");
+        if (value === null || value === undefined) {
+            dd.textContent = "—";
+        } else if (formatted) {
+            renderFormalText(dd, String(value));
+        } else {
+            dd.textContent = String(value);
+        }
+        box.append(el("dt", name), dd);
+        return box;
     }
 
     function renderExplanation(data) {
@@ -106,28 +217,33 @@
         badge.className = "t19-badge " + (model.accepted === true ? "accepted" :
             model.accepted === false ? "rejected" : "");
         $("cyk-ambiguity-badge").hidden = model.is_ambiguous !== true;
-        $("cyk-status-message").textContent = model.summary || data.cyk_message || "";
+        renderFormalText($("cyk-status-message"), model.summary || data.cyk_message || "");
         const details = $("cyk-explanation-details");
         details.replaceChildren();
-        const facts = el("dl", undefined, "t19-facts");
-        fact(facts, "Ký hiệu bắt đầu", model.start_symbol);
-        fact(facts, "Biến tại ô đích", (model.top_cell_variables || []).join(", ") || "∅");
-        fact(facts, "Lựa chọn trực tiếp tại gốc", model.root_derivation_count);
-        fact(facts, "Tổng số cây dẫn xuất", model.total_derivation_count);
+        const facts = el("dl", undefined, "t19-facts-grid");
+        facts.append(
+            statItem("Ký hiệu bắt đầu", model.start_symbol, true),
+            statItem("Biến tại ô đích", (model.top_cell_variables || []).join(", ") || "∅", true),
+            statItem("Lựa chọn trực tiếp tại gốc", model.root_derivation_count),
+            statItem("Tổng số cây dẫn xuất", model.total_derivation_count),
+        );
         details.append(facts);
         if (model.is_ambiguous === true) {
             details.append(el("p", "Văn phạm mơ hồ: đang hiển thị một cây do hệ thống chọn. " +
-                "Chọn nút có viền vàng để xem các backpointer được cung cấp.", "t19-callout"));
+                "Chọn nút có viền vàng trên cây để xem các backpointer khác.", "t19-callout"));
         }
         const reasons = model.accepted === false ? model.rejection_reasons || [] : [];
         if (reasons.length) {
             const list = el("ul", undefined, "t19-reasons");
+            const tokenCount = Array.isArray(model.tokens) ? model.tokens.length : data.cyk?.table?.size;
             reasons.forEach(reason => {
                 const item = el("li");
                 const label = el("strong",
                     REJECTION_REASON_LABELS[reason.code] || "Không thể dẫn xuất chuỗi");
                 label.title = reason.code || "";
-                item.append(label, el("p", reason.message));
+                const msg = el("p");
+                renderFormalText(msg, formatRejectionMessage(reason, tokenCount));
+                item.append(label, msg);
                 list.append(item);
             });
             details.append(list);
@@ -138,14 +254,18 @@
             const list = el("ul");
             model.primary_splits.forEach(split => {
                 const item = el("li");
-                item.append(el("strong", split.rule || production({
+                const ruleEl = el("strong");
+                renderFormalText(ruleEl, split.rule || production({
                     symbol: split.variable, rule_rhs: split.rule_rhs
-                })));
+                }));
+                item.append(ruleEl);
                 if (split.source === "binary") {
-                    item.append(el("p", "split = " + split.split + " · Trái: " +
+                    const desc = el("p");
+                    renderFormalText(desc, "split = " + split.split + " · Trái: " +
                         cellText(split.left_cell) + " → " + rhsText(split.left_substring) +
                         " · Phải: " + cellText(split.right_cell) + " → " +
-                        rhsText(split.right_substring)));
+                        rhsText(split.right_substring));
+                    item.append(desc);
                 }
                 list.append(item);
             });
@@ -183,7 +303,9 @@
         const available = viewport.clientWidth - 24;
         if (available <= 0) return;
 
-        setZoom(Math.min(1, available / state.scene.width));
+        const rawZoom = available / state.scene.width;
+        const minAutoZoom = viewport.clientWidth <= 500 ? 0.65 : 0.25;
+        setZoom(Math.max(minAutoZoom, Math.min(1, rawZoom)));
         viewport.scrollTo(0, 0);
     }
 
@@ -201,29 +323,31 @@
             edge.classList.toggle("is-selected", edge.dataset.parent === id);
         });
         const inspector = $("parse-tree-inspector");
-        inspector.replaceChildren(el("h4", "Nút đang chọn: " + node.raw.symbol));
+        const heading = el("h4");
+        renderFormalText(heading, "Nút đang chọn: " + node.raw.symbol);
+        inspector.replaceChildren(heading);
         const values = el("dl", undefined, "t19-facts");
         const raw = node.raw;
         const hasPosition = Number.isInteger(raw.start) && raw.start >= 0 &&
             Number.isInteger(raw.length) && raw.length > 0;
         const isEpsilon = raw.start == null && raw.length === 0;
 
-        fact(values, "Nguồn", raw.source);
+        fact(values, "Nguồn", SOURCE_LABELS[raw.source] || raw.source, true);
         fact(values, "Ô CYK (start, length)", hasPosition ? cellText(raw) :
             isEpsilon ? "Không có ô DP cho ε" : "Chưa có tọa độ CYK");
-        fact(values, "Đoạn [i, j] theo slide", hasPosition ?
+        fact(values, "Đoạn con [i, j] (đánh số từ 1)", hasPosition ?
             "[" + (raw.start + 1) + ", " + (raw.start + raw.length) + "]" :
             isEpsilon ? "Chuỗi rỗng" : "Chưa có thông tin đoạn");
         fact(values, "Chuỗi con", isEpsilon ? "ε" : hasPosition ?
             scene.tokens.slice(raw.start, raw.start + raw.length).join(" ") :
             "Chưa có dữ liệu chuỗi con");
-        fact(values, "Production được chọn", production(raw));
+        fact(values, "Production được chọn", production(raw), true);
         if (raw.source === "token" && node.parent) {
-            fact(values, "Production ở nút cha", production(node.parent.raw));
+            fact(values, "Production ở nút cha", production(node.parent.raw), true);
         }
         fact(values, "split (độ dài trái)", raw.split);
-        fact(values, "Ô trái", cellText(raw.left_cell));
-        fact(values, "Ô phải", cellText(raw.right_cell));
+        fact(values, "Ô trái", cellText(raw.left_cell), true);
+        fact(values, "Ô phải", cellText(raw.right_cell), true);
         fact(values, "Lựa chọn trực tiếp", raw.alternatives_count);
         inspector.append(values);
         if (node.entries.length) {
@@ -233,7 +357,8 @@
             const list = el("ul");
             node.entries.forEach(entry => {
                 const chosen = entry === node.selectedEntry;
-                const item = el("li", (chosen ? "Đang dùng: " : "Lựa chọn khác: ") +
+                const item = el("li");
+                renderFormalText(item, (chosen ? "Đang dùng: " : "Lựa chọn khác: ") +
                     entry.variable + " → " + rhsText(entry.rule_rhs) +
                     (entry.source === "binary" ? " · split = " + entry.split +
                         " · " + cellText([entry.start, entry.split]) +
@@ -275,8 +400,7 @@
                 x: -scene.nodeWidth / 2, y: -19, width: scene.nodeWidth, height: 38, rx: 10
             }));
             const text = svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" });
-            const chars = Array.from(raw.symbol);
-            text.textContent = chars.length > 22 ? chars.slice(0, 21).join("") + "…" : raw.symbol;
+            renderSvgSymbol(text, raw.symbol);
             group.append(text);
             group.addEventListener("click", () => selectNode(node.id));
             group.addEventListener("keydown", event => {
@@ -331,6 +455,7 @@
     const api = { render, renderExplanation, reset, selectNode,
         annotateTreeWithTraces, layoutTree, fit, setZoom };
     if (typeof document !== "undefined") {
+        host.FormalText = { render: renderFormalText };
         host.ParseTreeView = api;
         $("tree-zoom-out").addEventListener("click", () => setZoom(state.zoom - 0.1));
         $("tree-zoom-in").addEventListener("click", () => setZoom(state.zoom + 0.1));
