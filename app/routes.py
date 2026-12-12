@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from app.algorithms.cnf import (
     binarize,
@@ -19,6 +19,7 @@ from app.algorithms.cyk import (
     explain_cyk_input_error,
     run_cyk,
 )
+from app.algorithms.cnf.remove_epsilon import find_nullable_variables
 from app.models.grammar import EPSILON, Grammar
 from app.services.parser import parseGrammar
 from app.services.tokenizer import tokenize_word
@@ -28,6 +29,54 @@ main_bp = Blueprint("main", __name__)
 
 MAX_GRAMMAR_LENGTH = 100_000
 MAX_WORD_LENGTH = 10_000
+MAX_CYK_TOKENS = 60
+MAX_CNF_RULES = 2_000
+MAX_EPSILON_VARIANTS = 4_096
+MAX_CYK_WORK = 5_000_000
+
+
+class APIInputError(ValueError):
+    """Lỗi yêu cầu có thể báo lại cho người dùng mà không thành lỗi máy chủ."""
+
+    def __init__(self, code: str, message: str, suggestion: str = "", status: int = 400):
+        super().__init__(message)
+        self.code = code
+        self.suggestion = suggestion
+        self.status = status
+
+
+def _check_conversion_budget(grammar: Grammar) -> None:
+    """Chặn đầu vào có thể làm nổ số nhánh epsilon trước khi chuyển đổi."""
+    if grammar.production_count() > MAX_CNF_RULES:
+        raise APIInputError(
+            "PROCESSING_LIMIT_EXCEEDED", "Văn phạm có quá nhiều luật để trình diễn.",
+            f"Dùng không quá {MAX_CNF_RULES} luật cho một lần chuyển đổi.", 413,
+        )
+    nullable, _ = find_nullable_variables(grammar)
+    variants = 0
+    for rules in grammar.productions.values():
+        for rhs in rules:
+            count = sum(symbol in nullable for symbol in rhs)
+            # Không tính 2**count khi count đã đủ lớn để vượt ngân sách.
+            if count > 12:
+                variants = MAX_EPSILON_VARIANTS + 1
+            else:
+                variants += 2 ** count
+            if variants > MAX_EPSILON_VARIANTS:
+                raise APIInputError(
+                    "PROCESSING_LIMIT_EXCEEDED",
+                    "Văn phạm tạo quá nhiều tổ hợp khi loại luật epsilon.",
+                    "Rút gọn luật dài chứa nhiều biến sinh được chuỗi rỗng.", 413,
+                )
+
+
+def _check_cnf_size(grammar: Grammar) -> None:
+    if grammar.production_count() > MAX_CNF_RULES:
+        raise APIInputError(
+            "PROCESSING_LIMIT_EXCEEDED",
+            "Số luật trung gian vượt giới hạn trình diễn.",
+            f"Rút gọn văn phạm; giới hạn mỗi bước là {MAX_CNF_RULES} luật.", 413,
+        )
 
 
 def _json_error(
@@ -178,15 +227,22 @@ def _build_parse_analysis(
 
 def _extract_payload() -> tuple[str, str | None, str]:
     """Đọc và chuẩn hóa payload JSON từ request."""
-    data: dict[str, Any] = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise APIInputError(
+            "INVALID_JSON", "Nội dung yêu cầu phải là một đối tượng JSON hợp lệ.",
+            "Gửi object có các trường grammar, start_symbol và word.",
+        )
     grammar_text = data.get("grammar", "")
     start_symbol_raw = data.get("start_symbol")
     word_raw = data.get("word", "")
 
-    if not isinstance(grammar_text, str):
-        grammar_text = ""
-    if not isinstance(word_raw, str):
-        word_raw = ""
+    if (not isinstance(grammar_text, str) or not isinstance(word_raw, str) or
+            (start_symbol_raw is not None and not isinstance(start_symbol_raw, str))):
+        raise APIInputError(
+            "INVALID_INPUT_TYPE", "Văn phạm, chuỗi và ký hiệu bắt đầu phải là văn bản.",
+            "grammar và word dùng chuỗi; start_symbol dùng chuỗi hoặc null.",
+        )
 
     start_symbol: str | None = None
     if isinstance(start_symbol_raw, str) and start_symbol_raw.strip():
@@ -197,11 +253,16 @@ def _extract_payload() -> tuple[str, str | None, str]:
 
 def _run_cnf_pipeline_with_grammar(grammar: Grammar) -> tuple[Grammar, dict[str, Any]]:
     """Chạy pipeline CFG -> CNF và trả về cả đối tượng Grammar CNF lẫn dict kết quả."""
+    _check_conversion_budget(grammar)
     eps_res = removeEpsilon(grammar)
+    _check_cnf_size(eps_res.grammar)
     unit_res = removeUnit(eps_res.grammar)
+    _check_cnf_size(unit_res.grammar)
     useless_res = removeUseless(unit_res.grammar)
     term_res = replaceTerminals(useless_res.grammar)
+    _check_cnf_size(term_res.grammar)
     bin_res = binarize(term_res.grammar)
+    _check_cnf_size(bin_res.grammar)
     val_res = validateCNF(bin_res.grammar)
 
     return bin_res.grammar, _build_cnf_payload(
@@ -492,7 +553,10 @@ def api_parse():
                 "unknown_word_tokens": unknown_tokens,
             }
         )
+    except APIInputError as error:
+        return _json_error(error.status, error.code, str(error), error.suggestion)
     except Exception:
+        current_app.logger.exception("Không thể phân tích CFG")
         return _json_error(
             500,
             "INTERNAL_ERROR",
@@ -553,7 +617,10 @@ def api_cnf():
                 **cnf_data,
             }
         )
+    except APIInputError as error:
+        return _json_error(error.status, error.code, str(error), error.suggestion)
     except Exception:
+        current_app.logger.exception("Không thể chuyển CFG sang CNF")
         return _json_error(
             500,
             "INTERNAL_ERROR",
@@ -680,7 +747,27 @@ def api_cyk():
         unknown_tokens = [
             tok for tok in word_tokens if tok not in parsed.grammar.terminals
         ]
+        if len(word_tokens) > MAX_CYK_TOKENS:
+            raise APIInputError(
+                "PROCESSING_LIMIT_EXCEEDED",
+                f"Chuỗi có {len(word_tokens)} token, vượt giới hạn trình diễn {MAX_CYK_TOKENS} token.",
+                "Rút gọn chuỗi; mỗi ký hiệu như id được tính là một token.", 413,
+            )
         cnf_grammar, cnf_data = _run_cnf_pipeline_with_grammar(parsed.grammar)
+        if not cnf_data["is_cnf"]:
+            current_app.logger.error("Validator từ chối kết quả pipeline CNF")
+            return _cyk_json_error(
+                500, "CNF_VALIDATION_FAILED",
+                "Không thể chạy CYK vì kết quả chuyển đổi chưa đạt chuẩn CNF.",
+                "Thử một văn phạm nhỏ hơn và báo lại dữ liệu gây lỗi.",
+                start_symbol=cnf_grammar.start_symbol,
+            )
+        if len(word_tokens) ** 3 * max(1, cnf_grammar.production_count()) > MAX_CYK_WORK:
+            raise APIInputError(
+                "PROCESSING_LIMIT_EXCEEDED",
+                "Tổ hợp độ dài chuỗi và số luật vượt ngân sách trình diễn.",
+                "Giảm số token hoặc số luật sinh rồi chạy lại.", 413,
+            )
         cyk_result = run_cyk(cnf_grammar, word_tokens)
         explanation = explain_cyk(cyk_result, cnf_grammar)
         parse_tree = build_parse_tree(cyk_result)
@@ -719,7 +806,10 @@ def api_cyk():
                 **cnf_data,
             }
         )
+    except APIInputError as error:
+        return _cyk_json_error(error.status, error.code, str(error), error.suggestion)
     except Exception:
+        current_app.logger.exception("Không thể hoàn thành pipeline CYK")
         return _cyk_json_error(
             500,
             "INTERNAL_ERROR",

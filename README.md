@@ -260,7 +260,13 @@ Truy cập:
 http://localhost:5000
 ```
 
-> Các lệnh chạy ứng dụng sẽ hoạt động sau khi skeleton Flask của T01 được hoàn thành.
+Trên Windows có thể chạy trực tiếp, không cần kích hoạt môi trường ảo:
+
+```powershell
+.\.venv\Scripts\python.exe run.py
+```
+
+Nếu một server cũ đang chạy, dừng bằng Ctrl+C rồi khởi động lại; tải lại trang bằng Ctrl+F5.
 
 ---
 
@@ -282,11 +288,15 @@ docker run --rm -p 5000:5000 cfg-cnf-cyk-visualizer
 
 ## 11. Kiểm thử và CI
 
-Chạy toàn bộ test:
+Chạy toàn bộ test Python và kiểm tra JavaScript (cần Node.js):
 
 ```powershell
-pytest -v
+.\.venv\Scripts\python.exe -m pytest -q
+node --check app/static/js/app.js
+node --test tests/test_app_requests.cjs tests/test_cyk_table_view.cjs tests/test_parse_tree_view.cjs
 ```
+
+Test T21A yêu cầu Node.js và báo lỗi nếu thiếu, để các kiểm tra timeout/phản hồi đến muộn không bị bỏ qua. Môi trường CI cũng cần có Node.js.
 
 GitHub Actions sẽ tự động kiểm tra khi:
 
@@ -385,21 +395,22 @@ Dự án sẽ sử dụng chỉ mục production để giảm chi phí tra cứu
 
 ---
 
-## 16. Trạng thái dự án
+## 16. Trạng thái mã nguồn tích hợp
 
 - [x] Khởi tạo repository.
 - [x] Thiết lập `main` và `develop`.
 - [x] Tạo nhánh T01.
-- [ ] Hoàn thiện kiến trúc thư mục.
-- [ ] Dựng Flask skeleton.
-- [ ] Thiết lập Docker.
-- [ ] Thiết lập GitHub Actions CI.
-- [ ] Cài đặt parser CFG.
-- [ ] Cài đặt chuyển đổi CFG sang CNF.
-- [ ] Cài đặt thuật toán CYK.
-- [ ] Trực quan hóa bảng CYK.
-- [ ] Dựng parse tree.
+- [x] Có kiến trúc module và Flask application factory.
+- [x] Có parser CFG, pipeline CNF, validator và thuật toán CYK.
+- [x] Có giải thích kết quả, bảng từng bước và parse tree.
+- [x] Có Dockerfile và cấu hình GitHub Actions; kết quả chạy Docker/CI cần xác nhận trên bản bàn giao.
+- [x] T21A: kiểm tra dữ liệu API, timeout 30 giây và phục hồi sau lỗi.
+- [x] Có bộ demo, đối chứng JFLAP và hướng dẫn bàn giao TV1.
+- [ ] TV1 xác nhận tiếp nhận T21A và hoàn tất phần T21B.
 - [ ] Hoàn thiện kiểm thử và báo cáo.
+
+Tài liệu T21A: [tích hợp và bàn giao](docs/contributions/TV4/T21-tich-hop-docker.md),
+[kịch bản demo 9 phút](docs/contributions/TV4/T21A-demo-script.md).
 
 ---
 
@@ -423,6 +434,12 @@ Mỗi thành viên chịu trách nhiệm:
 - Hiệu năng phụ thuộc số lượng production sau khi chuyển đổi CNF.
 
 Các giới hạn sẽ được cập nhật sau giai đoạn kiểm thử và thực nghiệm.
+
+Giới hạn trình diễn web T21A: tối đa 60 token cho CYK, 2.000 luật ở mỗi bước CNF,
+ngân sách 4.096 tổ hợp epsilon ước lượng và `n³ × số luật CNF ≤ 5.000.000`.
+Đầu vào vượt giới hạn trả HTTP 413 và có thể sửa rồi gửi lại.
+Trình duyệt dừng chờ sau 30 giây; việc hủy phía trình duyệt không tự dừng phép tính đã chạy trên server.
+Các hàm thuật toán dùng trực tiếp trong Python không bị thay đổi bởi giới hạn của route web.
 
 ---
 

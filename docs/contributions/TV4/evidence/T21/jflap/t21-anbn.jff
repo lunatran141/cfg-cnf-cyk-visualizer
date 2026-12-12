@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- T21A demo: S -> aSb | epsilon; start S. -->
+<structure>
+    <type>grammar</type>
+    <production><left>S</left><right>aSb</right></production>
+    <production><left>S</left><right/></production>
+</structure>

@@ -1,0 +1,47 @@
+{
+  "checked_at": "2026-12-12T12:17:39.589384+07:00",
+  "method": "JFLAP BruteParser in headless Java; application Flask test client",
+  "jar_sha256": "a22c095ddc56b18163e8ebeeef165b3a04cb570f35eb46b96105166e06c99406",
+  "jff_sha256": "c2ee81e9ea136f56b19ff953bdbd41a05dd7844eaca156da7aabea10750f80b7",
+  "grammar": "S -> a S b | ε",
+  "cases": [
+    {
+      "word": "aabb",
+      "jflap_accepted": true,
+      "app_accepted": true,
+      "match": true,
+      "jflap_nodes": 5,
+      "tokens": [
+        "a",
+        "a",
+        "b",
+        "b"
+      ],
+      "is_cnf": true
+    },
+    {
+      "word": "aab",
+      "jflap_accepted": false,
+      "app_accepted": false,
+      "match": true,
+      "jflap_nodes": 3,
+      "tokens": [
+        "a",
+        "a",
+        "b"
+      ],
+      "is_cnf": true
+    },
+    {
+      "word": "ε",
+      "jflap_accepted": true,
+      "app_accepted": true,
+      "match": true,
+      "jflap_nodes": 2,
+      "tokens": [],
+      "is_cnf": true
+    }
+  ],
+  "jflap_stdout": "Engine: JFLAP BruteParser (headless); java=17.0.12\r\nGrammar: t21-anbn.jff; start=S\r\nword=aabb; accepted=true; nodes=5\r\nyield=aabb\r\nword=aab; accepted=false; nodes=3\r\nword=EPSILON; accepted=true; nodes=2\r\nyield=\r\n",
+  "all_match": true
+}

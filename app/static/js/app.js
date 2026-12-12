@@ -46,6 +46,9 @@ const EXAMPLES = {
 };
 
 const ERROR_CODE_LABELS = {
+    REQUEST_TIMEOUT: "Hết thời gian chờ",
+    PROCESSING_LIMIT_EXCEEDED: "Dữ liệu vượt giới hạn trình diễn",
+    CNF_VALIDATION_FAILED: "Chuyển đổi CNF chưa thành công",
     EMPTY_INPUT: "Chưa nhập văn phạm",
     INVALID_INPUT_TYPE: "Sai kiểu dữ liệu",
     INVALID_SYMBOL: "Ký hiệu không hợp lệ",
@@ -174,6 +177,7 @@ let activeErrorLines = new Set();
 let isBusy = false;
 let requestVersion = 0;
 let activeController = null;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 // Hủy request khi input/reset thay đổi để không hiển thị kết quả cũ.
 function invalidatePendingRequest() {
@@ -339,7 +343,7 @@ function showErrors(errors, title = "Phát hiện lỗi cú pháp") {
         const rawCode = err.code || "ERROR";
         const code = document.createElement("span");
         code.className = "error-code";
-        code.textContent = ERROR_CODE_LABELS[rawCode] || rawCode;
+        code.textContent = ERROR_CODE_LABELS[rawCode] || "Lỗi chưa xác định";
         code.title = rawCode;
 
         meta.appendChild(loc);
@@ -559,20 +563,9 @@ function validateClientInputs(mode) {
  * Gửi yêu cầu tới API backend (/api/parse, /api/cnf, /api/cyk).
  */
 async function submitAction(mode) {
-    if (isBusy) {
-        return;
-    }
+    if (isBusy || !validateClientInputs(mode)) return;
 
-    if (!validateClientInputs(mode)) {
-        return;
-    }
-
-    const endpointMap = {
-        parse: "/api/parse",
-        cnf: "/api/cnf",
-        cyk: "/api/cyk",
-    };
-
+    const endpointMap = { parse: "/api/parse", cnf: "/api/cnf", cyk: "/api/cyk" };
     const version = ++requestVersion;
     const controller = new AbortController();
     activeController = controller;
@@ -580,9 +573,14 @@ async function submitAction(mode) {
     window.ParseTreeView?.reset();
     setBusyState(true);
 
-    let response;
+    let timedOut = false;
+    let phase = "network";
+    const timeout = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+    }, REQUEST_TIMEOUT_MS);
     try {
-        response = await fetch(endpointMap[mode], {
+        const response = await fetch(endpointMap[mode], {
             signal: controller.signal,
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -592,65 +590,46 @@ async function submitAction(mode) {
                 word: wordInput.value,
             }),
         });
-    } catch (_networkError) {
-        if (version !== requestVersion || _networkError.name === "AbortError") return;
-        activeController = null;
-        setBusyState(false);
-        showErrors(
-            [
-                {
-                    line: 0,
-                    column: 0,
-                    code: "NETWORK_ERROR",
-                    message: "Không thể kết nối tới máy chủ backend.",
-                    suggestion: "Kiểm tra lại Flask server (python run.py) rồi thử lại.",
-                },
-            ],
-            "Lỗi kết nối",
-        );
-        return;
-    }
-
-    let data;
-    try {
-        data = await response.json();
-    } catch (_parseError) {
+        phase = "response";
+        const data = await response.json();
         if (version !== requestVersion) return;
-        activeController = null;
-        setBusyState(false);
-        showErrors(
-            [
-                {
-                    line: 0,
-                    column: 0,
-                    code: "SERVER_ERROR",
-                    message: `Máy chủ trả về phản hồi không hợp lệ (HTTP ${response.status}).`,
-                    suggestion: "Khởi động lại Flask server (python run.py) và tải lại trang bằng Ctrl+F5.",
-                },
-            ],
-            "Lỗi máy chủ",
-        );
-        return;
+        if (!data || typeof data !== "object" || Array.isArray(data) ||
+            typeof data.success !== "boolean") {
+            throw new Error("Phản hồi thiếu trạng thái xử lý.");
+        }
+        if (!response.ok || !data.success) {
+            const errors = Array.isArray(data.errors) && data.errors.length ? data.errors : [{
+                line: 0, column: 0, code: "REQUEST_ERROR",
+                message: "Máy chủ không xử lý được yêu cầu. Vui lòng thử lại.",
+            }];
+            showErrors(errors, response.status >= 500 ? "Lỗi máy chủ" :
+                response.status === 413 ? "Dữ liệu vượt giới hạn trình diễn" : "Dữ liệu chưa hợp lệ");
+            return;
+        }
+        phase = "render";
+        showSuccessResult(data, mode);
+    } catch (error) {
+        if (version !== requestVersion) return;
+        if (error.name === "AbortError" && !timedOut) return;
+        const code = timedOut ? "REQUEST_TIMEOUT" :
+            phase === "network" ? "NETWORK_ERROR" : "SERVER_ERROR";
+        const messages = {
+            REQUEST_TIMEOUT: "Yêu cầu quá 30 giây. Hãy rút gọn dữ liệu rồi chạy lại.",
+            NETWORK_ERROR: "Không thể kết nối tới máy chủ.",
+            SERVER_ERROR: "Máy chủ trả về dữ liệu không hợp lệ hoặc thiếu thông tin.",
+        };
+        showErrors([{
+            line: 0, column: 0, code, message: messages[code],
+            suggestion: "Kiểm tra máy chủ, sửa dữ liệu hoặc thử lại; bạn không cần tải lại trang.",
+        }], timedOut ? "Hết thời gian chờ" : "Không thể hoàn thành yêu cầu");
+    } finally {
+        window.clearTimeout(timeout);
+        // Request cũ không được mở khóa nút hoặc xóa controller của request mới.
+        if (version === requestVersion) {
+            activeController = null;
+            setBusyState(false);
+        }
     }
-    if (version !== requestVersion) return;
-    activeController = null;
-    setBusyState(false);
-
-    if (!response.ok || !data.success) {
-        showErrors(
-            data.errors || [
-                {
-                    line: 0,
-                    column: 0,
-                    code: "REQUEST_ERROR",
-                    message: "Không thể xử lý văn phạm.",
-                },
-            ],
-        );
-        return;
-    }
-
-    showSuccessResult(data, mode);
 }
 
 /**
