@@ -152,6 +152,10 @@ Kết quả chạy thực tế:
 
 ![All tests 690 passed](evidence/T17/02-all-tests-690-passed.png)
 
+![PR #33 merged](evidence/T17/03-pr33-merged.png)
+
+![GitHub Actions CI passed](evidence/T17/04-github-actions-passed.png)
+
 ---
 
 ## 6. Chuẩn bị bảo vệ (Oral Defense Q&A)

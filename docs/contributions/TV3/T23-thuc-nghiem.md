@@ -204,3 +204,6 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 - Đã hoàn tất đầy đủ 7 mục checklist của T23: cấu hình chạy thực tế, đo số luật trước/sau CNF, thời gian/bộ nhớ/ô DP/phép kết hợp của CYK qua nhiều vòng lặp, 3 biểu đồ SVG, phân tích bottleneck (`list` trace deduplication $O(n^4)$ trên grammar mơ hồ dày), đối chứng JFLAP 23/23 chuỗi khớp 100%, và tổng hợp số liệu kiểm thử từ T05–T22.
 - Toàn bộ dữ liệu gốc (`.json`, `.csv`), biểu đồ (`.svg`) và script tái lập (`scripts/benchmark_t23.py`) đã được lưu trữ đầy đủ để **T24** kiểm tra minh chứng cá nhân của 5 thành viên và đưa vào báo cáo cuối kỳ.
+
+### Ảnh minh chứng chạy thực nghiệm
+![Chạy script thực nghiệm benchmark_t23.py](evidence/T23/04-benchmark-run.png)
