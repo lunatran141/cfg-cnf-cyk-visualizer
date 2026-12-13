@@ -43,6 +43,18 @@ const EXAMPLES = {
         startSymbol: "S",
         word: "ab",
     },
+    cfg_full_5_steps: {
+        grammar: [
+            "S -> aAb | B | ε",
+            "A -> aA | b | ε",
+            "B -> C",
+            "C -> c",
+            "D -> Dd",
+            "E -> e",
+        ].join("\n"),
+        startSymbol: "S",
+        word: "aabb",
+    },
 };
 
 const ERROR_CODE_LABELS = {
@@ -407,10 +419,16 @@ function showSuccessResult(data, mode) {
     resultContent.hidden = false;
 
     const g = data.grammar;
-    renderFormattedSymbols(metaStart, g.start_symbol);
-    metaVars.textContent = String(g.variables.length);
-    metaTerms.textContent = String(g.terminals.length);
-    metaRules.textContent = String(data.production_count);
+    const useCnfMeta = (mode === "cnf" || mode === "cyk") && data.cnf_grammar;
+    const metaGrammar = useCnfMeta ? data.cnf_grammar : g;
+    const metaRuleCount =
+        useCnfMeta && typeof data.cnf_production_count === "number"
+            ? data.cnf_production_count
+            : data.production_count;
+    renderFormattedSymbols(metaStart, metaGrammar.start_symbol);
+    metaVars.textContent = String(metaGrammar.variables.length);
+    metaTerms.textContent = String(metaGrammar.terminals.length);
+    metaRules.textContent = String(metaRuleCount);
 
     renderFormattedSymbols(
         grammarSymbols,
