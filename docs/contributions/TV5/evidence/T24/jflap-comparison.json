@@ -1,0 +1,203 @@
+{
+  "task": "T24",
+  "member": "TV5 - Tuan",
+  "reference_task": "T07",
+  "verified_at": "2026-12-14T07:23:38.113689+00:00",
+  "git_commit": "e459737e98a81fdeec63182ded35cda5221d2d09",
+  "git_branch": "feature/T24-report-source",
+  "grammar": "S -> AB | a\nA -> a\nB -> b\nC -> c\nD -> D\nE -> DE",
+  "jflap_evidence_type": "Manually recorded GUI results",
+  "original_grammar": {
+    "variables": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "S"
+    ],
+    "terminals": [
+      "a",
+      "b",
+      "c"
+    ],
+    "productions": {
+      "A": [
+        [
+          "a"
+        ]
+      ],
+      "B": [
+        [
+          "b"
+        ]
+      ],
+      "C": [
+        [
+          "c"
+        ]
+      ],
+      "D": [
+        [
+          "D"
+        ]
+      ],
+      "E": [
+        [
+          "D",
+          "E"
+        ]
+      ],
+      "S": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "a"
+        ]
+      ]
+    },
+    "start_symbol": "S"
+  },
+  "reduced_grammar": {
+    "variables": [
+      "A",
+      "B",
+      "S"
+    ],
+    "terminals": [
+      "a",
+      "b"
+    ],
+    "productions": {
+      "A": [
+        [
+          "a"
+        ]
+      ],
+      "B": [
+        [
+          "b"
+        ]
+      ],
+      "S": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "a"
+        ]
+      ]
+    },
+    "start_symbol": "S"
+  },
+  "cnf_grammar": {
+    "variables": [
+      "A",
+      "B",
+      "S"
+    ],
+    "terminals": [
+      "a",
+      "b"
+    ],
+    "productions": {
+      "A": [
+        [
+          "a"
+        ]
+      ],
+      "B": [
+        [
+          "b"
+        ]
+      ],
+      "S": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "a"
+        ]
+      ]
+    },
+    "start_symbol": "S"
+  },
+  "jflap_rules": [
+    {
+      "lhs": "A",
+      "rhs": [
+        "a"
+      ]
+    },
+    {
+      "lhs": "B",
+      "rhs": [
+        "b"
+      ]
+    },
+    {
+      "lhs": "S",
+      "rhs": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "lhs": "S",
+      "rhs": [
+        "a"
+      ]
+    }
+  ],
+  "production_equivalence": true,
+  "variable_equivalence": true,
+  "terminal_equivalence": true,
+  "start_symbol_preserved": true,
+  "original_unchanged": true,
+  "cnf_valid": true,
+  "membership_cases": [
+    {
+      "input": "a",
+      "jflap_accepted": true,
+      "application_accepted": true,
+      "matched": true
+    },
+    {
+      "input": "ab",
+      "jflap_accepted": true,
+      "application_accepted": true,
+      "matched": true
+    },
+    {
+      "input": "b",
+      "jflap_accepted": false,
+      "application_accepted": false,
+      "matched": true
+    },
+    {
+      "input": "ba",
+      "jflap_accepted": false,
+      "application_accepted": false,
+      "matched": true
+    },
+    {
+      "input": "c",
+      "jflap_accepted": false,
+      "application_accepted": false,
+      "matched": true
+    },
+    {
+      "input": "aa",
+      "jflap_accepted": false,
+      "application_accepted": false,
+      "matched": true
+    }
+  ],
+  "matched_count": 6,
+  "total_cases": 6,
+  "status": "PASS"
+}
