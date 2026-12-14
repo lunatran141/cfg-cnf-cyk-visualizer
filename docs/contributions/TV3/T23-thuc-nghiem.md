@@ -29,7 +29,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 | Python | `CPython 3.12.10` (`.venv`) |
 | Java (đối chứng JFLAP) | `OpenJDK 17.0.17 (Temurin-17.0.17+10)` |
 | Đồng hồ đo thời gian | `time.perf_counter()` (đơn vị `ms`) |
-| Đo đỉnh bộ nhớ | `tracemalloc.get_traced_memory()` (đơn vị `KB`) |
+| Đo đỉnh bộ nhớ | `tracemalloc.get_traced_memory()` — chỉ đo đỉnh cấp phát bộ nhớ đối tượng Python trong khối đo (đơn vị `KB`), không phải tổng RAM của tiến trình OS hay container |
 | Phương pháp giảm nhiễu | Chuyển đổi CNF: `warmup = 3`, lặp `runs = 15` (lấy `median`, kèm `min`/`max`/`stdev`); CYK: `warmup = 2`, lặp `runs = 9` |
 
 ---
@@ -38,7 +38,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 ### 3.1. Bảng số liệu đo trên 6 văn phạm đại diện
 
-| Mã | Văn phạm CFG | `\|V\|` trước $\to$ sau | `\|P\|` trước $\to$ sau | Hệ số phình luật | Start sau CNF | Đạt `validateCNF` | Median (ms) | Peak RAM (KB) |
+| Mã | Văn phạm CFG | `\|V\|` trước $\to$ sau | `\|P\|` trước $\to$ sau | Hệ số phình luật | Start sau CNF | Đạt `validateCNF` | Median (ms) | Đỉnh bộ nhớ Python (`tracemalloc`, KB) |
 |---|---|---:|---:|---:|:---:|:---:|---:|---:|
 | `G1` | `S -> a S b \| a b` | `1 → 4` | `2 → 5` | `×2.50` | `S` | Có | `0.2113` | `17.40` |
 | `G2` | `S -> a S b \| ε` (Hopcroft `S0`) | `1 → 6` | `2 → 9` | `×4.50` | `S0` | Có | `0.3123` | `29.09` |
@@ -50,7 +50,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 ![So sánh số luật sinh trước và sau chuẩn hóa CNF](evidence/T23/01-cnf-rule-growth.svg)
 
 ### 3.2. Nhận xét về chuyển đổi CNF
-- Tất cả 6/6 văn phạm đều chuyển đổi trong dưới `0.70 ms`, bộ nhớ đỉnh `< 72 KB` và vượt qua 100% `validateCNF`.
+- Tất cả 6/6 văn phạm đều chuyển đổi trong dưới `0.70 ms`, đỉnh cấp phát bộ nhớ Python theo `tracemalloc` `< 72 KB` và vượt qua 100% `validateCNF`.
 - Hệ số phình số luật phổ biến nằm trong khoảng **2.5× đến 4.5×** do 2 nguyên nhân chính: (i) thêm biến trung gian cho terminal và nhị phân hóa luật dài (`G1`, `G4`), và (ii) khử tổ hợp biến nullable (`G2`, `G5`, `G6`, trong đó một luật có $k$ biến nullable sinh tối đa $2^k - 1$ biến thể).
 - Riêng `G3` có hệ số `×1.00` vì bước loại bỏ ký hiệu vô ích (`U -> z`) và unit production bù trừ phần luật mới sinh khi nhị phân hóa.
 
@@ -62,7 +62,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 #### A. Văn phạm không mơ hồ `a^k b^k` CNF (`5` luật, Accepted)
 
-| $n$ | Số ô DP $\frac{n(n+1)}{2}$ | Phép kết hợp | Số trace | Median (ms) | Peak RAM (KB) |
+| $n$ | Số ô DP $\frac{n(n+1)}{2}$ | Phép kết hợp | Số trace | Median (ms) | Đỉnh bộ nhớ Python (`tracemalloc`, KB) |
 |---:|---:|---:|---:|---:|---:|
 | `6` | `21` | `12` | `11` | `0.0805` | `9.77` |
 | `10` | `55` | `24` | `19` | `0.1960` | `18.45` |
@@ -75,7 +75,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 #### B. Biểu thức số học CNF (`22` luật, Accepted)
 
-| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Peak RAM (KB) |
+| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Đỉnh bộ nhớ Python (`tracemalloc`, KB) |
 |---:|---:|---:|---:|---:|---:|
 | `5` | `15` | `32` | `19` | `0.1262` | `12.02` |
 | `11` | `66` | `121` | `49` | `0.3837` | `30.03` |
@@ -87,7 +87,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 #### C. Văn phạm mơ hồ dày `S -> S S | a` (`2` luật, Accepted)
 
-| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Peak RAM (KB) |
+| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Đỉnh bộ nhớ Python (`tracemalloc`, KB) |
 |---:|---:|---:|---:|---:|---:|
 | `5` | `15` | `20` | `25` | `0.0967` | `9.58` |
 | `10` | `55` | `165` | `175` | `0.6340` | `42.92` |
@@ -100,7 +100,7 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 #### D. Chuỗi bị từ chối do sai cấu trúc `a^(k+1) b^(k-1)` (`5` luật, Rejected)
 
-| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Peak RAM (KB) |
+| $n$ | Số ô DP | Phép kết hợp | Số trace | Median (ms) | Đỉnh bộ nhớ Python (`tracemalloc`, KB) |
 |---:|---:|---:|---:|---:|---:|
 | `10` | `55` | `21` | `17` | `0.1886` | `18.16` |
 | `20` | `210` | `51` | `37` | `0.9915` | `56.38` |
@@ -122,15 +122,15 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 | `a^k b^k` (không mơ hồ) | `30 → 60` | `7.44×` | `8.00×` | Khớp sát bậc $O(n^3)$ (bảng DP thưa, vòng lặp ngoài `length/start/split` chi phối) |
 | Biểu thức số học (22 luật) | `29 → 59` | `6.74×` | `8.42×` | Nhờ chỉ mục `CNFRuleIndex` tra cứu $O(1)$, thời gian gần tương đương `a^k b^k` dù số luật gấp 4.4× |
 | Rejected sai cấu trúc | `30 → 60` | `7.70×` | `8.00×` | CYK vẫn duyệt đủ toàn bảng tam giác trước khi kết luận `Rejected` |
-| **Mơ hồ dày `S -> SS \| a`** | **`25 → 50`** | **`10.73×`** | **`8.00×`** | **Vượt bậc $O(n^3)$!** Nguyên nhân là nút thắt cổ chai ở lưu trữ trace (phân tích mục 5) |
+| **Mơ hồ dày `S -> SS \| a`** | **`25 → 50`** | **`10.73×`** | **`8.00×`** | **Tỷ lệ tăng thời gian quan sát được cao hơn đường chuẩn $O(n^3)$.** Kết quả này chưa đủ để khẳng định bậc tiệm cận từ một cặp điểm đo đơn lẻ, nhưng nhất quán với nút thắt cổ chai ở bước khử trùng trace (Mục 5) |
 
 ---
 
 ## 5. Phân tích Bottleneck, Giới hạn & Rủi ro Input Lớn
 
 1. **Bottleneck số 1 — Lưu và khử trùng trace trong văn phạm mơ hồ dày (Phát hiện thực nghiệm quan trọng):**
-   - Tại $n = 50$, `S -> S S | a` chỉ có `2` luật nhưng chậm hơn `a^k b^k` (`5` luật) tới **10.0×** (`143.33 ms` so với `14.26 ms`) và ngốn **14.7× bộ nhớ** (`4,548 KB` với `20,875` đối tượng `CYKTraceEntry` so với `309 KB` với `99` trace).
-   - Nguyên nhân trực tiếp tại `app/algorithms/cyk/core.py` (dòng 126): `if entry not in entries: entries.append(entry)` thực hiện tìm kiếm tuyến tính $O(\ell)$ trên danh sách `list` cho mỗi ô có tối đa $\ell - 1$ điểm chia, đẩy chi phí khử trùng trên grammar mơ hồ dày lên tiệm cận **$O(n^4)$** và bộ nhớ lưu trace lên **$O(n^3)$** thay vì $O(n^2)$.
+   - Tại $n = 50$, `S -> S S | a` chỉ có `2` luật nhưng chậm hơn `a^k b^k` (`5` luật) tới **10.0×** (`143.33 ms` so với `14.26 ms`) và đỉnh cấp phát bộ nhớ Python theo `tracemalloc` cao gấp **14.7×** (`4,548 KB` với `20,875` đối tượng `CYKTraceEntry` so với `309 KB` với `99` trace).
+   - Nguyên nhân trực tiếp tại `app/algorithms/cyk/core.py` (dòng 126): `if entry not in entries: entries.append(entry)` thực hiện tìm kiếm tuyến tính $O(\ell)$ trên danh sách `list` cho mỗi ô có tối đa $\ell - 1$ điểm chia, làm chi phí khử trùng lý thuyết trên grammar mơ hồ dày có thể lên đến $O(n^4)$ và bộ nhớ lưu trace đạt $O(n^3)$ thay vì $O(n^2)$.
    - *Hướng tối ưu tương lai:* Dùng `set` song song hoặc lưu `dict` theo khóa `(split, left_var, right_var)` để đưa khử trùng về $O(1)$.
 2. **Bottleneck số 2 — Bùng nổ tổ hợp ở bước khử $\varepsilon$-production:**
    - Một luật có $k$ biến nullable liên tiếp sinh tối đa $2^k - 1$ biến thể (hàm mũ $O(2^k)$). Hệ thống hiện đã đặt rào chắn an toàn web ở T21A (`ngân sách 4.096 tổ hợp epsilon ước lượng`, `tối đa 2.000 luật/bước CNF`).
@@ -180,14 +180,14 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 | 9 | `baba` | Rejected | Rejected | Khớp | — |
 | 10 | `bbbbb` | Rejected | Rejected | Khớp | — |
 
-- **Bổ sung đối chứng JFLAP headless (T21 — `S -> a S b | ε`):** File [`docs/contributions/TV4/evidence/T21/jflap/verification.json`](../TV4/evidence/T21/jflap/verification.json) xác nhận khớp `3/3` chuỗi (`aabb` Accepted, `aab` Rejected, `ε` Accepted) trực tiếp với `JFLAP7.1.jar` BruteParser.
-- **Tổng hợp đối chứng JFLAP:** **23/23 chuỗi khớp 100%**, mọi chuỗi `Accepted` đều dựng được Parse Tree có `terminal_yield()` trùng khít chuỗi gốc.
+- **Bổ sung đối chứng JFLAP headless thực thi trực tiếp bằng Java (T21 — `S -> a S b | ε`):** File [`docs/contributions/TV4/evidence/T21/jflap/verification.json`](../TV4/evidence/T21/jflap/verification.json) xác nhận chạy trực tiếp `JFLAP7.1.jar` BruteParser khớp `3/3` chuỗi (`aabb` Accepted, `aab` Rejected, `ε` Accepted).
+- **Kết luận đối chứng JFLAP:** Ứng dụng khớp **20/20** kết quả tham chiếu được kiểm tra trên 2 tệp grammar JFLAP (`t15-source.jff`, `t16-cyk-classic.jff`), khớp cấu trúc CNF đẳng cấu 1–1 với ảnh/kết quả JFLAP 7.1 của T15 và mọi chuỗi `Accepted` đều dựng được Parse Tree có `terminal_yield()` trùng khít chuỗi gốc; ngoài ra, **3/3** trường hợp của T21 đã được chạy xác thực trực tiếp bằng JFLAP 7.1 ở chế độ headless. *(Lưu ý: `scripts/benchmark_t23.py` kiểm tra tự động 20 chuỗi theo bảng tham chiếu đã ghi sẵn, không trực tiếp gọi `JFLAP.jar` trong lúc chạy benchmark).*
 
 ---
 
 ## 7. Tổng hợp dữ liệu kiểm thử từ các task kiểm thử (T05, T09, T15, T16, T21, T22)
 
-*(Tổng hợp trực tiếp từ dữ liệu bàn giao của các thành viên — không yêu cầu chạy lại)*
+> **Phân biệt nguồn số liệu:** Các số liệu benchmark CNF/CYK (Mục 3–4) được đo trực tiếp bằng `scripts/benchmark_t23.py` trên máy thực nghiệm; các số liệu kiểm thử membership CFG vs CNF, idempotence, validator và test runner dưới đây được **tổng hợp nguyên trạng** từ báo cáo bàn giao của các task kiểm thử (T05, T09, T15, T16, T21, T22), không yêu cầu các thành viên chạy lại.
 
 | Hạng mục kiểm chứng | Nguồn dữ liệu | Quy mô kiểm thử | Kết quả tổng hợp |
 |---|---|---|---|
@@ -202,7 +202,8 @@ Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ lệnh:
 
 ## 8. Kết luận & Bàn giao cho T24
 
-- Đã hoàn tất đầy đủ 7 mục checklist của T23: cấu hình chạy thực tế, đo số luật trước/sau CNF, thời gian/bộ nhớ/ô DP/phép kết hợp của CYK qua nhiều vòng lặp, 3 biểu đồ SVG, phân tích bottleneck (`list` trace deduplication $O(n^4)$ trên grammar mơ hồ dày), đối chứng JFLAP 23/23 chuỗi khớp 100%, và tổng hợp số liệu kiểm thử từ T05–T22.
+- **Nguồn số liệu rõ ràng:** Các số liệu benchmark CNF/CYK (Mục 3–4) được tạo trực tiếp bởi `scripts/benchmark_t23.py`; số liệu kiểm thử membership, idempotence, validator và runner (Mục 7) được tổng hợp từ các task kiểm thử T05–T22; phần đối chứng JFLAP gồm 20 chuỗi tham chiếu trên 2 tệp `.jff` kết hợp với 3 chuỗi đã chạy JFLAP 7.1 headless ở T21.
+- Đã hoàn tất đầy đủ 7 mục checklist của T23 kèm bộ kiểm thử tự động cho chính script thực nghiệm tại [`tests/test_t23_benchmark.py`](../../../tests/test_t23_benchmark.py).
 - Toàn bộ dữ liệu gốc (`.json`, `.csv`), biểu đồ (`.svg`) và script tái lập (`scripts/benchmark_t23.py`) đã được lưu trữ đầy đủ để **T24** kiểm tra minh chứng cá nhân của 5 thành viên và đưa vào báo cáo cuối kỳ.
 
 ### Ảnh minh chứng chạy thực nghiệm
