@@ -1,0 +1,866 @@
+{
+  "environment": {
+    "measured_at": "2026-12-13T23:39:37.350804+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "cpu_logical_cores": 16,
+    "ram_gb": 7.77,
+    "python_version": "3.12.10",
+    "python_implementation": "CPython"
+  },
+  "cnf_benchmark": [
+    {
+      "id": "G1",
+      "label": "a^k b^k (không ε)",
+      "vars_before": 1,
+      "rules_before": 2,
+      "vars_after": 4,
+      "rules_after": 5,
+      "rule_ratio": 2.5,
+      "start_after": "S",
+      "is_cnf": true,
+      "median_ms": 0.2113,
+      "min_ms": 0.2006,
+      "max_ms": 0.2948,
+      "stdev_ms": 0.0269,
+      "peak_mem_kb": 17.4
+    },
+    {
+      "id": "G2",
+      "label": "a^k b^k (có ε, Hopcroft S0)",
+      "vars_before": 1,
+      "rules_before": 2,
+      "vars_after": 6,
+      "rules_after": 9,
+      "rule_ratio": 4.5,
+      "start_after": "S0",
+      "is_cnf": true,
+      "median_ms": 0.3123,
+      "min_ms": 0.2933,
+      "max_ms": 0.3646,
+      "stdev_ms": 0.0211,
+      "peak_mem_kb": 29.09
+    },
+    {
+      "id": "G3",
+      "label": "Tổng hợp 5 bước (ε + unit + useless + dài)",
+      "vars_before": 5,
+      "rules_before": 8,
+      "vars_after": 5,
+      "rules_after": 8,
+      "rule_ratio": 1.0,
+      "start_after": "S",
+      "is_cnf": true,
+      "median_ms": 0.3939,
+      "min_ms": 0.3726,
+      "max_ms": 0.4382,
+      "stdev_ms": 0.019,
+      "peak_mem_kb": 33.01
+    },
+    {
+      "id": "G4",
+      "label": "Biểu thức số học (+, *, (), id, num)",
+      "vars_before": 3,
+      "rules_before": 7,
+      "vars_after": 13,
+      "rules_after": 22,
+      "rule_ratio": 3.14,
+      "start_after": "E",
+      "is_cnf": true,
+      "median_ms": 0.5208,
+      "min_ms": 0.5052,
+      "max_ms": 0.6019,
+      "stdev_ms": 0.0225,
+      "peak_mem_kb": 57.06
+    },
+    {
+      "id": "G5",
+      "label": "Ngoặc cân bằng Dyck mơ hồ",
+      "vars_before": 1,
+      "rules_before": 3,
+      "vars_after": 6,
+      "rules_after": 11,
+      "rule_ratio": 3.67,
+      "start_after": "S0",
+      "is_cnf": true,
+      "median_ms": 0.3562,
+      "min_ms": 0.3409,
+      "max_ms": 0.4224,
+      "stdev_ms": 0.0196,
+      "peak_mem_kb": 33.68
+    },
+    {
+      "id": "G6",
+      "label": "Bùng nổ ε (4 biến nullable liên tiếp)",
+      "vars_before": 5,
+      "rules_before": 10,
+      "vars_after": 11,
+      "rules_after": 27,
+      "rule_ratio": 2.7,
+      "start_after": "S",
+      "is_cnf": true,
+      "median_ms": 0.6713,
+      "min_ms": 0.6504,
+      "max_ms": 0.9345,
+      "stdev_ms": 0.072,
+      "peak_mem_kb": 71.27
+    }
+  ],
+  "cyk_benchmark": {
+    "anbn_unambiguous": {
+      "label": "Không mơ hồ: a^k b^k CNF",
+      "rules_cnf": 5,
+      "variables_cnf": 4,
+      "rows": [
+        {
+          "n": 6,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 21,
+          "non_empty_cells": 11,
+          "split_evaluations": 35,
+          "combination_checks": 12,
+          "trace_entries": 11,
+          "median_ms": 0.0805,
+          "min_ms": 0.0785,
+          "max_ms": 0.0844,
+          "stdev_ms": 0.002,
+          "peak_mem_kb": 9.77
+        },
+        {
+          "n": 10,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 55,
+          "non_empty_cells": 19,
+          "split_evaluations": 165,
+          "combination_checks": 24,
+          "trace_entries": 19,
+          "median_ms": 0.196,
+          "min_ms": 0.1934,
+          "max_ms": 0.2041,
+          "stdev_ms": 0.0031,
+          "peak_mem_kb": 18.45
+        },
+        {
+          "n": 16,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 136,
+          "non_empty_cells": 31,
+          "split_evaluations": 680,
+          "combination_checks": 42,
+          "trace_entries": 31,
+          "median_ms": 0.5732,
+          "min_ms": 0.5667,
+          "max_ms": 0.6284,
+          "stdev_ms": 0.0189,
+          "peak_mem_kb": 38.82
+        },
+        {
+          "n": 20,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 210,
+          "non_empty_cells": 39,
+          "split_evaluations": 1330,
+          "combination_checks": 54,
+          "trace_entries": 39,
+          "median_ms": 1.0116,
+          "min_ms": 0.9977,
+          "max_ms": 1.0232,
+          "stdev_ms": 0.0069,
+          "peak_mem_kb": 56.62
+        },
+        {
+          "n": 30,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 465,
+          "non_empty_cells": 59,
+          "split_evaluations": 4495,
+          "combination_checks": 84,
+          "trace_entries": 59,
+          "median_ms": 3.2626,
+          "min_ms": 3.182,
+          "max_ms": 3.3509,
+          "stdev_ms": 0.0444,
+          "peak_mem_kb": 118.16
+        },
+        {
+          "n": 40,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 820,
+          "non_empty_cells": 79,
+          "split_evaluations": 10660,
+          "combination_checks": 114,
+          "trace_entries": 79,
+          "median_ms": 7.3842,
+          "min_ms": 7.2537,
+          "max_ms": 7.4978,
+          "stdev_ms": 0.0843,
+          "peak_mem_kb": 201.26
+        },
+        {
+          "n": 50,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 1275,
+          "non_empty_cells": 99,
+          "split_evaluations": 20825,
+          "combination_checks": 144,
+          "trace_entries": 99,
+          "median_ms": 14.2641,
+          "min_ms": 14.0673,
+          "max_ms": 14.4707,
+          "stdev_ms": 0.1633,
+          "peak_mem_kb": 308.91
+        },
+        {
+          "n": 60,
+          "accepted": true,
+          "rules_cnf": 5,
+          "table_cells": 1830,
+          "non_empty_cells": 119,
+          "split_evaluations": 35990,
+          "combination_checks": 174,
+          "trace_entries": 119,
+          "median_ms": 24.2858,
+          "min_ms": 22.6126,
+          "max_ms": 29.4739,
+          "stdev_ms": 1.9365,
+          "peak_mem_kb": 436.05
+        }
+      ],
+      "scaling_ratios": [
+        {
+          "n1": 10,
+          "n2": 20,
+          "t1_ms": 0.196,
+          "t2_ms": 1.0116,
+          "empirical_ratio": 5.16,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 20,
+          "n2": 40,
+          "t1_ms": 1.0116,
+          "t2_ms": 7.3842,
+          "empirical_ratio": 7.3,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 30,
+          "n2": 60,
+          "t1_ms": 3.2626,
+          "t2_ms": 24.2858,
+          "empirical_ratio": 7.44,
+          "theoretical_cubic_ratio": 8.0
+        }
+      ]
+    },
+    "arithmetic_cnf": {
+      "label": "Biểu thức số học CNF (22 luật)",
+      "rules_cnf": 22,
+      "variables_cnf": 13,
+      "rows": [
+        {
+          "n": 5,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 15,
+          "non_empty_cells": 11,
+          "split_evaluations": 20,
+          "combination_checks": 32,
+          "trace_entries": 19,
+          "median_ms": 0.1262,
+          "min_ms": 0.1226,
+          "max_ms": 0.2053,
+          "stdev_ms": 0.0264,
+          "peak_mem_kb": 12.02
+        },
+        {
+          "n": 11,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 66,
+          "non_empty_cells": 33,
+          "split_evaluations": 220,
+          "combination_checks": 121,
+          "trace_entries": 49,
+          "median_ms": 0.3837,
+          "min_ms": 0.3785,
+          "max_ms": 0.4018,
+          "stdev_ms": 0.0082,
+          "peak_mem_kb": 30.03
+        },
+        {
+          "n": 19,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 190,
+          "non_empty_cells": 77,
+          "split_evaluations": 1140,
+          "combination_checks": 301,
+          "trace_entries": 105,
+          "median_ms": 1.2666,
+          "min_ms": 1.2477,
+          "max_ms": 1.3782,
+          "stdev_ms": 0.0545,
+          "peak_mem_kb": 72.0
+        },
+        {
+          "n": 29,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 435,
+          "non_empty_cells": 155,
+          "split_evaluations": 4060,
+          "combination_checks": 632,
+          "trace_entries": 199,
+          "median_ms": 3.9727,
+          "min_ms": 3.8616,
+          "max_ms": 4.0593,
+          "stdev_ms": 0.0636,
+          "peak_mem_kb": 152.71
+        },
+        {
+          "n": 39,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 780,
+          "non_empty_cells": 257,
+          "split_evaluations": 9880,
+          "combination_checks": 1031,
+          "trace_entries": 315,
+          "median_ms": 7.9247,
+          "min_ms": 7.7215,
+          "max_ms": 8.2301,
+          "stdev_ms": 0.1503,
+          "peak_mem_kb": 255.23
+        },
+        {
+          "n": 49,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 1225,
+          "non_empty_cells": 385,
+          "split_evaluations": 19600,
+          "combination_checks": 1572,
+          "trace_entries": 459,
+          "median_ms": 14.3038,
+          "min_ms": 13.8226,
+          "max_ms": 14.8273,
+          "stdev_ms": 0.3046,
+          "peak_mem_kb": 395.56
+        },
+        {
+          "n": 59,
+          "accepted": true,
+          "rules_cnf": 22,
+          "table_cells": 1770,
+          "non_empty_cells": 537,
+          "split_evaluations": 34220,
+          "combination_checks": 2161,
+          "trace_entries": 625,
+          "median_ms": 26.7876,
+          "min_ms": 25.127,
+          "max_ms": 28.3197,
+          "stdev_ms": 0.8514,
+          "peak_mem_kb": 553.41
+        }
+      ],
+      "scaling_ratios": [
+        {
+          "n1": 19,
+          "n2": 39,
+          "t1_ms": 1.2666,
+          "t2_ms": 7.9247,
+          "empirical_ratio": 6.26,
+          "theoretical_cubic_ratio": 8.65
+        },
+        {
+          "n1": 29,
+          "n2": 59,
+          "t1_ms": 3.9727,
+          "t2_ms": 26.7876,
+          "empirical_ratio": 6.74,
+          "theoretical_cubic_ratio": 8.42
+        }
+      ]
+    },
+    "ambiguous_ss": {
+      "label": "Mơ hồ dày: S -> S S | a",
+      "rules_cnf": 2,
+      "variables_cnf": 1,
+      "rows": [
+        {
+          "n": 5,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 15,
+          "non_empty_cells": 15,
+          "split_evaluations": 20,
+          "combination_checks": 20,
+          "trace_entries": 25,
+          "median_ms": 0.0967,
+          "min_ms": 0.0953,
+          "max_ms": 0.1001,
+          "stdev_ms": 0.0015,
+          "peak_mem_kb": 9.58
+        },
+        {
+          "n": 10,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 55,
+          "non_empty_cells": 55,
+          "split_evaluations": 165,
+          "combination_checks": 165,
+          "trace_entries": 175,
+          "median_ms": 0.634,
+          "min_ms": 0.6199,
+          "max_ms": 0.6466,
+          "stdev_ms": 0.0099,
+          "peak_mem_kb": 42.92
+        },
+        {
+          "n": 15,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 120,
+          "non_empty_cells": 120,
+          "split_evaluations": 560,
+          "combination_checks": 560,
+          "trace_entries": 575,
+          "median_ms": 2.2211,
+          "min_ms": 2.2048,
+          "max_ms": 7.5812,
+          "stdev_ms": 1.7851,
+          "peak_mem_kb": 123.75
+        },
+        {
+          "n": 20,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 210,
+          "non_empty_cells": 210,
+          "split_evaluations": 1330,
+          "combination_checks": 1330,
+          "trace_entries": 1350,
+          "median_ms": 5.7563,
+          "min_ms": 5.5944,
+          "max_ms": 6.1264,
+          "stdev_ms": 0.1672,
+          "peak_mem_kb": 270.39
+        },
+        {
+          "n": 25,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 325,
+          "non_empty_cells": 325,
+          "split_evaluations": 2600,
+          "combination_checks": 2600,
+          "trace_entries": 2625,
+          "median_ms": 13.3543,
+          "min_ms": 12.6372,
+          "max_ms": 16.069,
+          "stdev_ms": 1.2658,
+          "peak_mem_kb": 527.38
+        },
+        {
+          "n": 30,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 465,
+          "non_empty_cells": 465,
+          "split_evaluations": 4495,
+          "combination_checks": 4495,
+          "trace_entries": 4525,
+          "median_ms": 22.6939,
+          "min_ms": 21.974,
+          "max_ms": 31.2284,
+          "stdev_ms": 3.0,
+          "peak_mem_kb": 964.23
+        },
+        {
+          "n": 40,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 820,
+          "non_empty_cells": 820,
+          "split_evaluations": 10660,
+          "combination_checks": 10660,
+          "trace_entries": 10700,
+          "median_ms": 60.0499,
+          "min_ms": 56.2386,
+          "max_ms": 65.088,
+          "stdev_ms": 2.9995,
+          "peak_mem_kb": 2342.79
+        },
+        {
+          "n": 50,
+          "accepted": true,
+          "rules_cnf": 2,
+          "table_cells": 1275,
+          "non_empty_cells": 1275,
+          "split_evaluations": 20825,
+          "combination_checks": 20825,
+          "trace_entries": 20875,
+          "median_ms": 143.3294,
+          "min_ms": 130.978,
+          "max_ms": 181.7302,
+          "stdev_ms": 14.5593,
+          "peak_mem_kb": 4548.0
+        }
+      ],
+      "scaling_ratios": [
+        {
+          "n1": 5,
+          "n2": 10,
+          "t1_ms": 0.0967,
+          "t2_ms": 0.634,
+          "empirical_ratio": 6.56,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 10,
+          "n2": 20,
+          "t1_ms": 0.634,
+          "t2_ms": 5.7563,
+          "empirical_ratio": 9.08,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 20,
+          "n2": 40,
+          "t1_ms": 5.7563,
+          "t2_ms": 60.0499,
+          "empirical_ratio": 10.43,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 25,
+          "n2": 50,
+          "t1_ms": 13.3543,
+          "t2_ms": 143.3294,
+          "empirical_ratio": 10.73,
+          "theoretical_cubic_ratio": 8.0
+        }
+      ]
+    },
+    "rejected_structural": {
+      "label": "Chuỗi bị từ chối (sai cấu trúc a^(k+1) b^(k-1))",
+      "rules_cnf": 5,
+      "variables_cnf": 4,
+      "rows": [
+        {
+          "n": 10,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 55,
+          "non_empty_cells": 17,
+          "split_evaluations": 165,
+          "combination_checks": 21,
+          "trace_entries": 17,
+          "median_ms": 0.1886,
+          "min_ms": 0.1872,
+          "max_ms": 0.2478,
+          "stdev_ms": 0.0195,
+          "peak_mem_kb": 18.16
+        },
+        {
+          "n": 20,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 210,
+          "non_empty_cells": 37,
+          "split_evaluations": 1330,
+          "combination_checks": 51,
+          "trace_entries": 37,
+          "median_ms": 0.9915,
+          "min_ms": 0.9694,
+          "max_ms": 1.0142,
+          "stdev_ms": 0.0133,
+          "peak_mem_kb": 56.38
+        },
+        {
+          "n": 30,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 465,
+          "non_empty_cells": 57,
+          "split_evaluations": 4495,
+          "combination_checks": 81,
+          "trace_entries": 57,
+          "median_ms": 3.2867,
+          "min_ms": 3.0566,
+          "max_ms": 5.5876,
+          "stdev_ms": 0.7981,
+          "peak_mem_kb": 117.87
+        },
+        {
+          "n": 40,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 820,
+          "non_empty_cells": 77,
+          "split_evaluations": 10660,
+          "combination_checks": 111,
+          "trace_entries": 77,
+          "median_ms": 7.3898,
+          "min_ms": 7.2959,
+          "max_ms": 7.5048,
+          "stdev_ms": 0.0687,
+          "peak_mem_kb": 200.97
+        },
+        {
+          "n": 50,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 1275,
+          "non_empty_cells": 97,
+          "split_evaluations": 20825,
+          "combination_checks": 141,
+          "trace_entries": 97,
+          "median_ms": 14.6213,
+          "min_ms": 13.4922,
+          "max_ms": 17.1675,
+          "stdev_ms": 1.1707,
+          "peak_mem_kb": 308.62
+        },
+        {
+          "n": 60,
+          "accepted": false,
+          "rules_cnf": 5,
+          "table_cells": 1830,
+          "non_empty_cells": 117,
+          "split_evaluations": 35990,
+          "combination_checks": 171,
+          "trace_entries": 117,
+          "median_ms": 25.295,
+          "min_ms": 24.2795,
+          "max_ms": 27.0756,
+          "stdev_ms": 0.9706,
+          "peak_mem_kb": 435.76
+        }
+      ],
+      "scaling_ratios": [
+        {
+          "n1": 10,
+          "n2": 20,
+          "t1_ms": 0.1886,
+          "t2_ms": 0.9915,
+          "empirical_ratio": 5.26,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 20,
+          "n2": 40,
+          "t1_ms": 0.9915,
+          "t2_ms": 7.3898,
+          "empirical_ratio": 7.45,
+          "theoretical_cubic_ratio": 8.0
+        },
+        {
+          "n1": 30,
+          "n2": 60,
+          "t1_ms": 3.2867,
+          "t2_ms": 25.295,
+          "empirical_ratio": 7.7,
+          "theoretical_cubic_ratio": 8.0
+        }
+      ]
+    }
+  },
+  "jflap_cross_check": {
+    "cfg_1": {
+      "name": "S -> a S b | a b",
+      "jflap_reference_file": "docs/contributions/TV1/evidence/T15/jflap/t15-source.jff",
+      "app_cnf_vars": 4,
+      "app_cnf_rules": 5,
+      "jflap_cnf_vars": 4,
+      "jflap_cnf_rules": 5,
+      "cnf_isomorphic": true,
+      "cases": [
+        {
+          "word": "ab",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "ab"
+        },
+        {
+          "word": "aabb",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "aabb"
+        },
+        {
+          "word": "aaabbb",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "aaabbb"
+        },
+        {
+          "word": "aaaabbbb",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "aaaabbbb"
+        },
+        {
+          "word": "ε",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "a",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "aab",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "abb",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "abab",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "ba",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        }
+      ],
+      "matched": 10,
+      "total": 10
+    },
+    "cfg_2": {
+      "name": "CYK Classic (S -> AB | BC; A -> BA | a; B -> CC | b; C -> AB | a)",
+      "jflap_reference_file": "docs/contributions/TV2/evidence/T16/jflap/t16-cyk-classic.jff",
+      "app_cnf_vars": 4,
+      "app_cnf_rules": 8,
+      "jflap_cnf_vars": 4,
+      "jflap_cnf_rules": 8,
+      "cnf_isomorphic": true,
+      "cases": [
+        {
+          "word": "baaba",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "baaba"
+        },
+        {
+          "word": "bab",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "bab"
+        },
+        {
+          "word": "ab",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "ab"
+        },
+        {
+          "word": "ba",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "ba"
+        },
+        {
+          "word": "bbab",
+          "jflap_expected": true,
+          "app_accepted": true,
+          "match": true,
+          "parse_tree_built": true,
+          "parse_tree_yield": "bbab"
+        },
+        {
+          "word": "a",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "b",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "aba",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "baba",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        },
+        {
+          "word": "bbbbb",
+          "jflap_expected": false,
+          "app_accepted": false,
+          "match": true,
+          "parse_tree_built": false,
+          "parse_tree_yield": ""
+        }
+      ],
+      "matched": 10,
+      "total": 10
+    }
+  }
+}
