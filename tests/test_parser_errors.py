@@ -85,6 +85,10 @@ class TestNormalizer:
         assert line.column_map == (1, 2, 3, 3, 4, 5, 6)
         assert line.original_column(7) == 6
 
+        minus_line = normalize_line("E → E − @")
+        assert minus_line.text == "E -> E - @"
+        assert minus_line.original_column(len(minus_line.text)) == 9
+
     def test_line_numbers(self):
         lines = normalize_lines("S → a\n\nA → b")
 

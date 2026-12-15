@@ -81,9 +81,10 @@ def tokenize_word(
 
     Quy ước thống nhất cho T13/T14 và giao diện:
     - Chuỗi rỗng, chỉ có khoảng trắng hoặc 'ε' trả về [] (chuỗi rỗng).
-    - Nếu có khoảng trắng thì tách theo khoảng trắng (vd: 'id + num', 'i d').
-    - Nếu không có khoảng trắng thì tách tham lam theo token dài nhất dựa trên
-      terminals (nếu có truyền), hoặc ưu tiên 'id'/'num' rồi tới từng ký tự.
+    - Khoảng trắng luôn là ranh giới cứng giữa các cụm token (vd: 'i d' -> ['i', 'd']).
+    - Mỗi cụm không chứa khoảng trắng được tách tham lam theo token dài nhất dựa trên
+      terminals (nếu có truyền), hoặc ưu tiên 'id'/'num' rồi tới từng ký tự
+      (hỗ trợ cả dạng viết dính lẫn hỗn hợp như '(id + num) * id').
     """
     if not isinstance(word, str):
         raise TypeError("Chuỗi kiểm tra phải là kiểu str.")
@@ -92,14 +93,17 @@ def tokenize_word(
     if not stripped or stripped == "ε":
         return []
 
-    if any(ch.isspace() for ch in stripped):
-        return stripped.split()
+    terminal_set = {t for t in terminals if t} if terminals is not None else None
+    if terminal_set is None or "−" not in terminal_set:
+        stripped = stripped.replace("−", "-")
 
-    if terminals is not None:
-        ordered = sorted({t for t in terminals if t}, key=lambda t: (-len(t), t))
+    parts = stripped.split()
+
+    if terminal_set is not None:
+        ordered = sorted(terminal_set, key=lambda t: (-len(t), t))
         if not ordered:
-            return list(stripped)
+            return [ch for part in parts for ch in part]
         pattern = re.compile("|".join(re.escape(t) for t in ordered) + "|.")
-        return pattern.findall(stripped)
+        return [tok for part in parts for tok in pattern.findall(part)]
 
-    return DEFAULT_WORD_PATTERN.findall(stripped)
+    return [tok for part in parts for tok in DEFAULT_WORD_PATTERN.findall(part)]

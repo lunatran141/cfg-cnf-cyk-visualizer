@@ -55,6 +55,12 @@ class TestOperatorTerminals:
         assert ("E", "-", "T") in res.grammar.get_productions("E")
         assert ("(", "E", ")") in res.grammar.get_productions("F")
 
+        # Hỗ trợ dấu trừ toán học Unicode '−' (U+2212) tương đương '-' ASCII
+        unicode_minus_res = parseGrammar("E → E − T | T\nT → id")
+        assert unicode_minus_res.success and unicode_minus_res.grammar is not None
+        assert unicode_minus_res.grammar.terminals == {"-", "id"}
+        assert ("E", "-", "T") in unicode_minus_res.grammar.get_productions("E")
+
     def test_balanced_parentheses_grammar(self):
         res = parseGrammar("S -> ( S ) | S S | ε")
 
@@ -132,7 +138,13 @@ class TestTokenizeWordForCYK:
     def test_whitespace_separated_tokens(self):
         assert tokenize_word("id + num * id") == ["id", "+", "num", "*", "id"]
         assert tokenize_word("  i   d  ") == ["i", "d"]
+        assert tokenize_word("  i   d  ", terminals={"id", "i", "d"}) == ["i", "d"]
         assert tokenize_word("( id + num )") == ["(", "id", "+", "num", ")"]
+        assert tokenize_word("(id + num) * id") == ["(", "id", "+", "num", ")", "*", "id"]
+        assert tokenize_word(
+            "(id + num) * (id − num)",
+            terminals={"id", "num", "+", "-", "*", "(", ")"},
+        ) == ["(", "id", "+", "num", ")", "*", "(", "id", "-", "num", ")"]
 
     def test_compact_word_default_pattern(self):
         assert tokenize_word("baaba") == ["b", "a", "a", "b", "a"]
