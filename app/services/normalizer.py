@@ -7,6 +7,7 @@ from dataclasses import dataclass
 SYMBOL_MAP = {
     "→": "->",
     "｜": "|",
+    "−": "-",
 }
 
 
